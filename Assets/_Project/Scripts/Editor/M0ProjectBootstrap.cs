@@ -234,8 +234,8 @@ namespace MarbleCraft.Editor
 
             var ps = ScriptableObject.CreateInstance<PanelSettings>();
             ps.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            ps.referenceResolution = new Vector2Int(1920, 1080);
-            ps.match = 0.5f;
+            ps.referenceResolution = new Vector2Int(1280, 720);
+            ps.match = 1.0f;
             AssetDatabase.CreateAsset(ps, PanelSettingsPath);
             return ps;
         }

@@ -36,8 +36,10 @@ namespace MarbleCraft.Presentation
 
                 sphere.transform.SetParent(parent, false);
                 sphere.transform.localScale = Vector3.one * 0.52f;
-                var mat = new Material(shader) { color = colors[i] };
                 Renderer r = sphere.GetComponent<Renderer>();
+                Shader resolved = shader ?? r.sharedMaterial?.shader;
+                var mat = resolved != null ? new Material(resolved) : new Material(r.sharedMaterial);
+                mat.color = colors[i];
                 r.sharedMaterial = mat;
                 sphere.SetActive(false);
 

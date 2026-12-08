@@ -17,6 +17,7 @@ namespace MarbleCraft.App
 
         private bool _dragging;
         private Vector2 _lastPointerPos;
+        private float _lastPinchDist;
 
         private void OnEnable()
         {
@@ -54,12 +55,41 @@ namespace MarbleCraft.App
                 }
             }
 
+            Touchscreen touch = Touchscreen.current;
+            if (touch != null && touch.touches.Count >= 2 &&
+                touch.touches[0].press.isPressed && touch.touches[1].press.isPressed)
+            {
+                Vector2 p0 = touch.touches[0].position.ReadValue();
+                Vector2 p1 = touch.touches[1].position.ReadValue();
+                Vector2 mid = (p0 + p1) * 0.5f;
+                float pinchDist = Vector2.Distance(p0, p1);
+
+                if (_lastPinchDist > 0.01f)
+                {
+                    Vector2 d0 = touch.touches[0].delta.ReadValue();
+                    Vector2 d1 = touch.touches[1].delta.ReadValue();
+                    Vector2 midDelta = (d0 + d1) * 0.5f;
+                    _yawDeg += midDelta.x * (_orbitSensitivity * 0.7f);
+                    _pitchDeg = Mathf.Clamp(_pitchDeg - midDelta.y * (_orbitSensitivity * 0.7f), 16f, 80f);
+
+                    float pinchDelta = pinchDist - _lastPinchDist;
+                    _distance = Mathf.Clamp(_distance - pinchDelta * 0.0015f, _minDistance, _maxDistance);
+                }
+
+                _lastPinchDist = pinchDist;
+                _ = mid;
+            }
+            else
+            {
+                _lastPinchDist = 0f;
+            }
+
             Keyboard kb = Keyboard.current;
             if (kb != null)
             {
                 float dt = Time.unscaledDeltaTime;
-                if (kb.qKey.isPressed || kb.leftArrowKey.isPressed) _yawDeg -= 65f * dt;
-                if (kb.eKey.isPressed || kb.rightArrowKey.isPressed) _yawDeg += 65f * dt;
+                if (kb.leftArrowKey.isPressed) _yawDeg -= 65f * dt;
+                if (kb.rightArrowKey.isPressed) _yawDeg += 65f * dt;
                 if (kb.upArrowKey.isPressed) _pitchDeg = Mathf.Clamp(_pitchDeg + 45f * dt, 16f, 80f);
                 if (kb.downArrowKey.isPressed) _pitchDeg = Mathf.Clamp(_pitchDeg - 45f * dt, 16f, 80f);
             }

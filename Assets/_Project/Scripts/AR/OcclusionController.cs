@@ -40,6 +40,7 @@ namespace MarbleCraft.AR
             _lowFpsTimer = 0f;
             if (_occlusionManager != null)
             {
+                _occlusionManager.enabled = enabled;
                 _occlusionManager.requestedEnvironmentDepthMode = enabled
                     ? EnvironmentDepthMode.Fastest
                     : EnvironmentDepthMode.Disabled;

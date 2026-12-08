@@ -7,9 +7,12 @@ namespace MarbleCraft.UI
     [UxmlElement]
     public sealed partial class SafeAreaContainer : VisualElement
     {
-        /// <summary>Initializes safe-area listener on geometry updates.</summary>
+        /// <summary>Initializes safe-area listener and ensures full-screen flex bounds.</summary>
         public SafeAreaContainer()
         {
+            style.width = Length.Percent(100);
+            style.height = Length.Percent(100);
+            style.flexGrow = 1f;
             RegisterCallback<AttachToPanelEvent>(_ => ApplySafeArea());
             RegisterCallback<GeometryChangedEvent>(_ => ApplySafeArea());
         }
@@ -23,13 +26,15 @@ namespace MarbleCraft.UI
             }
 
             Rect safe = Screen.safeArea;
-            float left = safe.xMin;
-            float right = Screen.width - safe.xMax;
-            float top = Screen.height - safe.yMax;
-            float bottom = safe.yMin;
+            float left = Mathf.Max(0f, safe.xMin);
+            float right = Mathf.Max(0f, Screen.width - safe.xMax);
+            float top = Mathf.Max(0f, Screen.height - safe.yMax);
+            float bottom = Mathf.Max(0f, safe.yMin);
 
-            float scaleX = resolvedStyle.width > 1f ? resolvedStyle.width / Screen.width : 1f;
-            float scaleY = resolvedStyle.height > 1f ? resolvedStyle.height / Screen.height : 1f;
+            float rw = resolvedStyle.width;
+            float rh = resolvedStyle.height;
+            float scaleX = float.IsFinite(rw) && rw > 10f ? rw / Screen.width : 1f;
+            float scaleY = float.IsFinite(rh) && rh > 10f ? rh / Screen.height : 1f;
 
             style.paddingLeft = left * scaleX;
             style.paddingRight = right * scaleX;

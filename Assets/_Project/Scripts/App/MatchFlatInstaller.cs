@@ -203,13 +203,11 @@ namespace MarbleCraft.App
                 return;
             }
 
-            Mouse mouse = Mouse.current;
-            if (mouse == null)
+            if (!TryReadPointer(out Vector2 screenPos, out bool pressedThisFrame))
             {
                 return;
             }
 
-            Vector2 screenPos = mouse.position.ReadValue();
             if (IsPointerOverUi(screenPos))
             {
                 _ghost.SetPose(default, 0, visible: false, GhostState.CyanValidStandalone);
@@ -227,7 +225,7 @@ namespace MarbleCraft.App
             {
                 bool occupied = _matchLink.World.IsOccupied(cell);
                 _ghost.SetPose(cell, _activeRotStepsY, visible: true, occupied ? GhostState.MintValidConnected : GhostState.RedInvalid);
-                if (mouse.leftButton.wasPressedThisFrame)
+                if (pressedThisFrame)
                 {
                     _matchLink.SendRemovePiece((byte)cell.X, (byte)cell.Y, (byte)cell.Z, 1);
                 }
@@ -254,7 +252,7 @@ namespace MarbleCraft.App
 
             _ghost.SetPose(snap.Origin, snap.RotStepsY, visible: true, ghostState);
 
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (pressedThisFrame)
             {
                 byte flags = IsPortalSelected(selected) ? _portalChannel : (byte)0;
                 var cmd = new PlacePieceCommand(
@@ -271,6 +269,29 @@ namespace MarbleCraft.App
                     _hud.ShowToastMessage("LOW-SPEED LOOP WARNING: ADD BOOSTER!", 2.5f);
                 }
             }
+        }
+
+        private static bool TryReadPointer(out Vector2 screenPos, out bool pressedThisFrame)
+        {
+            Touchscreen touch = Touchscreen.current;
+            if (touch != null && touch.primaryTouch.press.isPressed)
+            {
+                screenPos = touch.primaryTouch.position.ReadValue();
+                pressedThisFrame = touch.primaryTouch.press.wasPressedThisFrame;
+                return true;
+            }
+
+            Mouse mouse = Mouse.current;
+            if (mouse != null)
+            {
+                screenPos = mouse.position.ReadValue();
+                pressedThisFrame = mouse.leftButton.wasPressedThisFrame;
+                return true;
+            }
+
+            screenPos = default;
+            pressedThisFrame = false;
+            return false;
         }
 
         private bool IsPointerOverUi(Vector2 screenPos)

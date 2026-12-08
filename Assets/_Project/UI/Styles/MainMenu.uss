@@ -55,10 +55,10 @@
 }
 
 .square-icon-btn {
-  width: 48px;
+  width: 56px;
   height: 40px;
   min-height: 40px;
-  font-size: 18px;
+  font-size: 13px;
 }
 
 .menu-body {
@@ -74,10 +74,10 @@
 }
 
 .side-badge-btn {
-  width: 64px;
+  width: 92px;
   min-height: 48px;
   margin-bottom: 10px;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .hologram-stage {
@@ -132,14 +132,14 @@
 }
 
 .action-panel {
-  width: 300px;
+  width: 356px;
   padding: 16px;
 }
 
 .menu-cta {
   min-height: 48px;
   margin-bottom: 10px;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .bottom-dock {

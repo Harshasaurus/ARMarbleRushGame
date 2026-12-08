@@ -23,9 +23,8 @@ namespace MarbleCraft.Presentation
             }
 
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit")
-                ?? Shader.Find("Sprites/Default")
-                ?? Shader.Find("Standard");
-            _dotMaterial = new Material(shader) { color = new Color(0.24f, 0.95f, 0.92f, 0.90f) };
+                ?? Shader.Find("Universal Render Pipeline/Lit")
+                ?? Shader.Find("Sprites/Default");
 
             for (int i = 0; i < MaxDots; i++)
             {
@@ -37,9 +36,17 @@ namespace MarbleCraft.Presentation
                     Destroy(col);
                 }
 
+                Renderer r = dot.GetComponent<Renderer>();
+                if (_dotMaterial == null)
+                {
+                    Shader resolved = shader ?? r.sharedMaterial?.shader;
+                    _dotMaterial = resolved != null ? new Material(resolved) : new Material(r.sharedMaterial);
+                    _dotMaterial.color = new Color(0.24f, 0.95f, 0.92f, 0.90f);
+                }
+
                 dot.transform.SetParent(transform, false);
                 dot.transform.localScale = Vector3.one * 0.14f;
-                dot.GetComponent<Renderer>().sharedMaterial = _dotMaterial;
+                r.sharedMaterial = _dotMaterial;
                 dot.SetActive(false);
                 _dots[i] = dot.transform;
             }

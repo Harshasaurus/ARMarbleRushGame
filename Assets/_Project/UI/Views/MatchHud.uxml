@@ -60,7 +60,7 @@
                 <ui:Button name="tab-tactic" text="TACTICAL" class="hud-cat-tab" />
                 <ui:Button name="tab-util" text="UTILITY" class="hud-cat-tab" />
             </ui:VisualElement>
-            <ui:ScrollView name="palette-bar" mode="Horizontal" horizontal-scroller-visibility="Auto" vertical-scroller-visibility="Hidden" class="hud-bottom-bar" />
+            <ui:ScrollView name="palette-bar" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="hud-bottom-bar" />
         </ui:VisualElement>
 
         <ui:VisualElement name="result-overlay" class="result-overlay">

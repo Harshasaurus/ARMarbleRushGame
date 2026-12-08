@@ -32,9 +32,30 @@ namespace MarbleCraft.Presentation
             _box.transform.SetParent(parent, false);
             _box.transform.localScale = new Vector3(0.94f, 0.30f, 0.94f);
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-            _material = new Material(shader) { color = MintValidColor };
-            _box.GetComponent<Renderer>().sharedMaterial = _material;
+            Renderer boxRenderer = _box.GetComponent<Renderer>();
+            Shader fallbackShader = boxRenderer != null && boxRenderer.sharedMaterial != null
+                ? boxRenderer.sharedMaterial.shader
+                : null;
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit")
+                ?? Shader.Find("Universal Render Pipeline/Lit")
+                ?? Shader.Find("Sprites/Default")
+                ?? fallbackShader;
+
+            _material = shader != null ? new Material(shader) : new Material(boxRenderer.sharedMaterial);
+            _material.color = MintValidColor;
+            if (_material.HasProperty("_Surface"))
+            {
+                _material.SetFloat("_Surface", 1f);
+                _material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                _material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                _material.SetInt("_ZWrite", 0);
+                _material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            }
+
+            if (boxRenderer != null)
+            {
+                boxRenderer.sharedMaterial = _material;
+            }
 
             // Directional exit arrow indicator pointing along local +X so 0/90/180/270 rotations read clearly.
             GameObject arrow = GameObject.CreatePrimitive(PrimitiveType.Cube);

@@ -1,12 +1,16 @@
 using System.Collections.Generic;
+using System.IO;
 using MarbleCraft.App;
 using MarbleCraft.AR;
 using MarbleCraft.Data;
 using MarbleCraft.Sim;
 using Unity.XR.CoreUtils;
 using UnityEditor;
+using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.XR;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -23,16 +27,19 @@ namespace MarbleCraft.Editor
         private const string CalibrationUxmlPath = "Assets/_Project/UI/Views/CalibrationOverlay.uxml";
         private const string MatchHudUxmlPath = "Assets/_Project/UI/Views/MatchHud.uxml";
         private const string PanelSettingsPath = "Assets/_Project/UI/MarbleCraftPanelSettings.asset";
-        private const string UrpAssetPath = "Assets/_Project/Data/MarbleCraft_URP_Mobile.asset";
+        private const string UrpAssetPath = "Assets/_Project/Art/MarbleCraft_URP_Mobile.asset";
+        private const string UrpRendererPath = "Assets/_Project/Art/MarbleCraft_URP_Renderer.asset";
         private const string ShadowMaterialPath = "Assets/_Project/Art/Materials/M4_ShadowCatcher.mat";
 
         /// <summary>Configures URP shadows, builds ShadowCatcher material, generates Match_AR.unity, and saves assets.</summary>
         [MenuItem("Tools/MarbleCraft/M4/Setup Match_AR Scene & Shaders")]
         public static void SetupM4Project()
         {
+            EnsureAlwaysIncludedShaders();
             M2SceneBootstrap.SetupM3Project();
             ConfigureUrpShadows();
             EnsureShadowCatcherMaterial();
+            EnsurePanelSettingsScale();
             EnsureMainMenuPanelSettings();
 
             CreateFullMatchArScene();
@@ -41,6 +48,120 @@ namespace MarbleCraft.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[MarbleCraft.Editor] M4 setup complete: ShadowCatcher, URP Soft Shadows, and Match_AR.unity wired via MatchInstaller.");
+        }
+
+        private static void EnsureAlwaysIncludedShaders()
+        {
+            Object[] gfxAssets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+            if (gfxAssets == null || gfxAssets.Length == 0)
+            {
+                return;
+            }
+
+            string[] required =
+            {
+                "Universal Render Pipeline/Unlit",
+                "Universal Render Pipeline/Lit",
+                "Sprites/Default",
+                "MarbleCraft/URP/ShadowCatcher",
+                "Unlit/ARCoreBackground",
+                "Unlit/ARCoreBackground/AfterOpaques"
+            };
+
+            var so = new SerializedObject(gfxAssets[0]);
+            SerializedProperty arr = so.FindProperty("m_AlwaysIncludedShaders");
+            if (arr == null)
+            {
+                return;
+            }
+
+            bool dirty = false;
+            for (int r = 0; r < required.Length; r++)
+            {
+                Shader sh = Shader.Find(required[r]);
+                if (sh == null)
+                {
+                    continue;
+                }
+
+                bool present = false;
+                for (int i = 0; i < arr.arraySize; i++)
+                {
+                    if (arr.GetArrayElementAtIndex(i).objectReferenceValue == sh)
+                    {
+                        present = true;
+                        break;
+                    }
+                }
+
+                if (!present)
+                {
+                    int idx = arr.arraySize;
+                    arr.InsertArrayElementAtIndex(idx);
+                    arr.GetArrayElementAtIndex(idx).objectReferenceValue = sh;
+                    dirty = true;
+                }
+            }
+
+            if (dirty)
+            {
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        private static void EnsurePanelSettingsScale()
+        {
+            PanelSettings ps = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+            if (ps == null)
+            {
+                return;
+            }
+
+            ps.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            ps.referenceResolution = new Vector2Int(1280, 720);
+            ps.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            ps.match = 1.0f;
+            EditorUtility.SetDirty(ps);
+        }
+
+        /// <summary>Builds the full M4 Android IL2CPP ARM64 APK containing all 5 scenes and UI overlays.</summary>
+        [MenuItem("Tools/MarbleCraft/M4/Build Android APK (M4)")]
+        public static void BuildM4AndroidApk()
+        {
+            SetupM4Project();
+            Directory.CreateDirectory("Builds");
+            const string apkPath = "Builds/MarbleCraftAR-M4.apk";
+
+            var scenes = new[]
+            {
+                "Assets/_Project/Scenes/Boot.unity",
+                "Assets/_Project/Scenes/MainMenu.unity",
+                "Assets/_Project/Scenes/Match_AR.unity",
+                "Assets/_Project/Scenes/Match_Flat.unity",
+                "Assets/_Project/Scenes/TrackEditor.unity"
+            };
+
+            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
+            EditorUserBuildSettings.development = false;
+#pragma warning disable CS0618
+            EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Disabled;
+#pragma warning restore CS0618
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = scenes,
+                locationPathName = apkPath,
+                target = BuildTarget.Android,
+                options = BuildOptions.CompressWithLz4
+            };
+
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            if (report.summary.result != BuildResult.Succeeded)
+            {
+                throw new System.Exception($"M4 Android APK build failed: {report.summary.result} (Errors={report.summary.totalErrors})");
+            }
+
+            Debug.Log($"[MarbleCraft.Editor] M4 Android APK built cleanly at {apkPath} ({report.summary.totalSize} bytes).");
         }
 
         private static void EnsureMainMenuPanelSettings()
@@ -75,6 +196,8 @@ namespace MarbleCraft.Editor
 
             urpAsset.shadowDistance = 6.0f;
             urpAsset.shadowCascadeCount = 1;
+            urpAsset.msaaSampleCount = 1; // Required on Android PowerVR/GLES3 ARCore to avoid GL_INVALID_ENUM on external OES FBO
+            urpAsset.supportsHDR = false;
             var so = new SerializedObject(urpAsset);
             SetIntProp(so, "m_MainLightRenderingMode", 1);
             SetIntProp(so, "m_MainLightShadowmapResolution", 1024);
@@ -82,6 +205,23 @@ namespace MarbleCraft.Editor
             if (softProp != null) softProp.boolValue = true;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(urpAsset);
+
+            UniversalRendererData rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(UrpRendererPath);
+            if (rendererData != null)
+            {
+                var rso = new SerializedObject(rendererData);
+                SetIntProp(rso, "m_IntermediateTextureMode", 0); // Auto
+                rso.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(rendererData);
+            }
+
+#if URP_COMPATIBILITY_MODE
+            RenderGraphSettings rgSettings = GraphicsSettings.GetRenderPipelineSettings<RenderGraphSettings>();
+            if (rgSettings != null)
+            {
+                rgSettings.enableRenderCompatibilityMode = true;
+            }
+#endif
         }
 
         private static Material EnsureShadowCatcherMaterial()
@@ -157,9 +297,28 @@ namespace MarbleCraft.Editor
             arCamGo.transform.SetParent(camOffsetGo.transform, false);
             Camera cam = arCamGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = Color.black;
+            cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
             cam.nearClipPlane = 0.02f;
             cam.farClipPlane = 8.0f;
+            cam.allowHDR = false;
+            cam.allowMSAA = false;
+
+            UniversalAdditionalCameraData camData = arCamGo.AddComponent<UniversalAdditionalCameraData>();
+            camData.renderType = CameraRenderType.Base;
+            camData.antialiasing = AntialiasingMode.None;
+            camData.renderShadows = true;
+
+            TrackedPoseDriver poseDriver = arCamGo.AddComponent<TrackedPoseDriver>();
+            poseDriver.trackingType = TrackedPoseDriver.TrackingType.RotationAndPosition;
+            poseDriver.updateType = TrackedPoseDriver.UpdateType.UpdateAndBeforeRender;
+            var posAction = new InputAction("CenterEyePosition", InputActionType.Value, expectedControlType: "Vector3");
+            posAction.AddBinding("<XRHMD>/centerEyePosition");
+            posAction.AddBinding("<HandheldARInputDevice>/devicePosition");
+            var rotAction = new InputAction("CenterEyeRotation", InputActionType.Value, expectedControlType: "Quaternion");
+            rotAction.AddBinding("<XRHMD>/centerEyeRotation");
+            rotAction.AddBinding("<HandheldARInputDevice>/deviceRotation");
+            poseDriver.positionInput = new InputActionProperty(posAction);
+            poseDriver.rotationInput = new InputActionProperty(rotAction);
 
             ARCameraManager camManager = arCamGo.AddComponent<ARCameraManager>();
             camManager.requestedLightEstimation =
@@ -168,6 +327,7 @@ namespace MarbleCraft.Editor
             arCamGo.AddComponent<ARCameraBackground>();
             AROcclusionManager occlusionManager = arCamGo.AddComponent<AROcclusionManager>();
             occlusionManager.requestedEnvironmentDepthMode = EnvironmentDepthMode.Disabled;
+            occlusionManager.enabled = false;
 
             xrOrigin.Camera = cam;
             xrOrigin.CameraFloorOffsetObject = camOffsetGo;

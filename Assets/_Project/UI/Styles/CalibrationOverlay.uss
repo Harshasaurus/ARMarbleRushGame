@@ -109,6 +109,7 @@
 
 .calib-actions {
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
 }
 

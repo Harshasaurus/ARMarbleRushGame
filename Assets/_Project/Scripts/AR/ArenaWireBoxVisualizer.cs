@@ -18,7 +18,13 @@ namespace MarbleCraft.AR
 
         private void Awake()
         {
-            _lineMat = new Material(Shader.Find("Sprites/Default"));
+            Shader s = Shader.Find("Sprites/Default")
+                ?? Shader.Find("Universal Render Pipeline/Unlit")
+                ?? Shader.Find("Universal Render Pipeline/Lit");
+            if (s != null)
+            {
+                _lineMat = new Material(s);
+            }
             _boxEdges = CreateRenderer("WireBoxEdges", 16, 0.006f);
             _floorCrossX = CreateRenderer("FloorCenterCrossX", 2, 0.004f);
             _floorCrossZ = CreateRenderer("FloorCenterCrossZ", 2, 0.004f);
