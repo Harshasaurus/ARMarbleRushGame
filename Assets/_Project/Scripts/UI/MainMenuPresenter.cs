@@ -12,6 +12,7 @@ namespace MarbleCraft.UI
         private readonly Button _playArButton;
         private readonly Button _spikeTabButton;
         private readonly Button _lobbyButton;
+        private readonly Button _dockLobbyButton;
         private readonly Button _piecesButton;
         private readonly Button _dockPiecesButton;
         private readonly Button _cupButton;
@@ -27,6 +28,9 @@ namespace MarbleCraft.UI
         /// <summary>Raised when the player requests launching the Track Editor / Puzzle Gauntlet scene.</summary>
         public event Action TrackEditorRequested;
 
+        /// <summary>Raised when the player requests opening the M5 Multiplayer Lobby.</summary>
+        public event Action LobbyRequested;
+
         /// <summary>Binds UI Toolkit elements and populates initial settings labels.</summary>
         public MainMenuPresenter(VisualElement root, ISettingsService settings)
         {
@@ -35,6 +39,7 @@ namespace MarbleCraft.UI
             _playArButton = _root.Q<Button>("btn-play-ar");
             _spikeTabButton = _root.Q<Button>("dock-build");
             _lobbyButton = _root.Q<Button>("btn-lobby");
+            _dockLobbyButton = _root.Q<Button>("dock-lobby");
             _piecesButton = _root.Q<Button>("btn-pieces");
             _dockPiecesButton = _root.Q<Button>("dock-pieces");
             _cupButton = _root.Q<Button>("btn-cup");
@@ -63,7 +68,13 @@ namespace MarbleCraft.UI
 
             if (_lobbyButton != null)
             {
-                _lobbyButton.SetEnabled(false);
+                _lobbyButton.SetEnabled(true);
+                _lobbyButton.clicked += OnLobbyClicked;
+            }
+
+            if (_dockLobbyButton != null)
+            {
+                _dockLobbyButton.clicked += OnLobbyClicked;
             }
 
             if (_piecesButton != null) _piecesButton.clicked += OnTrackEditorClicked;
@@ -90,6 +101,9 @@ namespace MarbleCraft.UI
                 _spikeTabButton.clicked -= OnPlayARClicked;
             }
 
+            if (_lobbyButton != null) _lobbyButton.clicked -= OnLobbyClicked;
+            if (_dockLobbyButton != null) _dockLobbyButton.clicked -= OnLobbyClicked;
+
             if (_piecesButton != null) _piecesButton.clicked -= OnTrackEditorClicked;
             if (_dockPiecesButton != null) _dockPiecesButton.clicked -= OnTrackEditorClicked;
             if (_cupButton != null) _cupButton.clicked -= OnTrackEditorClicked;
@@ -101,5 +115,7 @@ namespace MarbleCraft.UI
         private void OnPlayARClicked() => PlayARRequested?.Invoke();
 
         private void OnTrackEditorClicked() => TrackEditorRequested?.Invoke();
+
+        private void OnLobbyClicked() => LobbyRequested?.Invoke();
     }
 }

@@ -1,4 +1,5 @@
 using MarbleCraft.Core;
+using MarbleCraft.Net;
 using MarbleCraft.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -13,6 +14,7 @@ namespace MarbleCraft.App
         [SerializeField] private string _flatMatchSceneName = "Match_Flat";
         [SerializeField] private string _arMatchSceneName = "Match_AR";
         [SerializeField] private string _trackEditorSceneName = "TrackEditor";
+        [SerializeField] private string _lobbySceneName = "Lobby";
 
         private MainMenuPresenter _presenter;
         private bool _loading;
@@ -30,6 +32,7 @@ namespace MarbleCraft.App
             _presenter.PlayFlatRequested += HandlePlayFlatRequested;
             _presenter.PlayARRequested += HandlePlayARRequested;
             _presenter.TrackEditorRequested += HandleTrackEditorRequested;
+            _presenter.LobbyRequested += HandleLobbyRequested;
         }
 
         private void OnDisable()
@@ -39,6 +42,7 @@ namespace MarbleCraft.App
                 _presenter.PlayFlatRequested -= HandlePlayFlatRequested;
                 _presenter.PlayARRequested -= HandlePlayARRequested;
                 _presenter.TrackEditorRequested -= HandleTrackEditorRequested;
+                _presenter.LobbyRequested -= HandleLobbyRequested;
                 _presenter.Dispose();
                 _presenter = null;
             }
@@ -75,6 +79,18 @@ namespace MarbleCraft.App
 
             _loading = true;
             await LoadSceneAsync(_trackEditorSceneName);
+        }
+
+        private async void HandleLobbyRequested()
+        {
+            if (_loading)
+            {
+                return;
+            }
+
+            _loading = true;
+            MultiplayerSessionContext.ClearAndDispose();
+            await LoadSceneAsync(_lobbySceneName);
         }
 
         private static async Awaitable LoadSceneAsync(string sceneName)

@@ -240,5 +240,24 @@ namespace MarbleCraft.Sim
             PhaseChanged?.Invoke(prev, next);
             return true;
         }
+
+        /// <summary>Applies authoritative host lifecycle fields onto a non-host client mirror.</summary>
+        public void ApplyMirrorState(
+            GameMode mode,
+            MatchPhase phase,
+            float phaseTimeRemaining,
+            int roundNumber,
+            int winsA,
+            int winsB,
+            byte matchWinnerSlot)
+        {
+            Mode = mode;
+            RoundNumber = roundNumber;
+            WinsA = winsA;
+            WinsB = winsB;
+            MatchWinnerSlot = matchWinnerSlot;
+            PhaseTimeRemaining = phaseTimeRemaining;
+            TransitionTo(phase);
+        }
     }
 }

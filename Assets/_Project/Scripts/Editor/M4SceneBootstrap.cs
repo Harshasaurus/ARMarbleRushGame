@@ -136,6 +136,7 @@ namespace MarbleCraft.Editor
             {
                 "Assets/_Project/Scenes/Boot.unity",
                 "Assets/_Project/Scenes/MainMenu.unity",
+                "Assets/_Project/Scenes/Lobby.unity",
                 "Assets/_Project/Scenes/Match_AR.unity",
                 "Assets/_Project/Scenes/Match_Flat.unity",
                 "Assets/_Project/Scenes/TrackEditor.unity"

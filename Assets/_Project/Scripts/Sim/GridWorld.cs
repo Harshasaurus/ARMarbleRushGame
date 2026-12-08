@@ -268,6 +268,35 @@ namespace MarbleCraft.Sim
             WriteRecordCells(slot, updated, spec);
         }
 
+        /// <summary>Replaces client-mirror grid state deterministically from an authoritative host sync payload.</summary>
+        public void ApplyMirrorSnapshot(
+            GameMode mode,
+            int kpA,
+            int kpB,
+            PlacedPieceRecord[] records,
+            int count,
+            PieceSpec[] specs)
+        {
+            Reset(mode, kpA);
+            _ownerKp[1] = kpA;
+            _ownerKp[2] = kpB;
+
+            if (records == null || specs == null || count <= 0)
+            {
+                return;
+            }
+
+            int limit = count < records.Length ? count : records.Length;
+            for (int i = 0; i < limit; i++)
+            {
+                PlacedPieceRecord rec = records[i];
+                if (rec.PaletteIndex < specs.Length && specs[rec.PaletteIndex].IsValid)
+                {
+                    InsertRecordRaw(rec, specs[rec.PaletteIndex]);
+                }
+            }
+        }
+
         private int FindFreeSlot()
         {
             for (int i = 0; i < _recordActive.Length; i++)

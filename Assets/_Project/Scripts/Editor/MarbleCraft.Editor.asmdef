@@ -6,6 +6,7 @@
     "MarbleCraft.Sim",
     "MarbleCraft.Data",
     "MarbleCraft.Physics",
+    "MarbleCraft.Net",
     "MarbleCraft.Presentation",
     "MarbleCraft.AR",
     "MarbleCraft.UI",

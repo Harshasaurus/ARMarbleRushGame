@@ -13,6 +13,8 @@
     "MarbleCraft.AR",
     "MarbleCraft.UI",
     "MarbleCraft.App",
+    "Unity.Netcode.Runtime",
+    "Unity.Networking.Transport",
     "Unity.XR.ARFoundation",
     "Unity.XR.ARSubsystems"
   ],

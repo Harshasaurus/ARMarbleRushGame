@@ -1,0 +1,91 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mc="MarbleCraft.UI">
+    <Style src="../Styles/MarbleCraftTokens.uss" />
+    <Style src="../Styles/Lobby.uss" />
+    <mc:SafeAreaContainer name="safe-root" class="mc-safe-area-root lobby-stage">
+        <!-- Top Rail -->
+        <ui:VisualElement name="top-rail" class="lobby-top-rail">
+            <ui:Button name="btn-menu" text="MENU" class="mc-btn-amber lobby-nav-btn" />
+            <ui:Label text="MULTIPLAYER LOBBY · NGO2" class="lobby-title-pill" />
+            <ui:Label name="lbl-status" text="LOCAL WI-FI OR DIRECT IP READY" class="lobby-status-pill" />
+            <ui:VisualElement class="lobby-kp-pill">
+                <ui:Label text="KP" class="lobby-kp-tag" />
+                <ui:Label text="UNLIM" class="lobby-kp-val" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 3-Pedestal Main Stage -->
+        <ui:VisualElement class="lobby-body">
+            <!-- Player 1 Azure Pedestal -->
+            <ui:VisualElement name="pedestal-p1" class="mc-steel-panel pedestal-card pedestal-p1">
+                <ui:VisualElement class="mc-panel-cap pedestal-cap pedestal-cap-p1">
+                    <ui:Label text="PLAYER 1 · HOST" class="pedestal-cap-title" />
+                </ui:VisualElement>
+                <ui:VisualElement class="marble-badge marble-badge-p1">
+                    <ui:Label text="P1" class="marble-badge-txt" />
+                </ui:VisualElement>
+                <ui:Label text="AZURE RUNNER" class="pedestal-role-lbl" />
+                <ui:Label name="lbl-p1-status" text="NOT HOSTING" class="pedestal-state-pill" />
+                <ui:Label text="LEFT LANE (DUEL)" class="pedestal-sub-lbl" />
+            </ui:VisualElement>
+
+            <!-- Center Controls, LAN Room List, Mode & Connect -->
+            <ui:VisualElement class="mc-steel-panel center-console">
+                <ui:VisualElement class="vs-row">
+                    <ui:Label text="VS" class="vs-pill" />
+                    <ui:Label name="lbl-room-info" text="IP: 127.0.0.1 : 7777" class="room-ip-lbl" />
+                </ui:VisualElement>
+
+                <!-- Mode Picker -->
+                <ui:VisualElement class="option-row">
+                    <ui:Label text="MODE" class="row-lbl" />
+                    <ui:Button name="btn-mode-duel" text="DUEL" class="mc-btn-amber opt-btn opt-btn--selected" />
+                    <ui:Button name="btn-mode-chaos" text="CHAOS" class="mc-btn-amber opt-btn" />
+                    <ui:Button name="btn-mode-bo3" text="BEST OF 3" class="mc-btn-amber opt-btn" />
+                </ui:VisualElement>
+
+                <!-- Arena Picker -->
+                <ui:VisualElement class="option-row">
+                    <ui:Label text="ARENA" class="row-lbl" />
+                    <ui:Button name="btn-arena-flat" text="VIRTUAL DESK" class="mc-btn-amber opt-btn opt-btn--selected" />
+                    <ui:Button name="btn-arena-ar" text="AR TABLETOP" class="mc-btn-amber opt-btn" />
+                </ui:VisualElement>
+
+                <!-- Direct IP + Port -->
+                <ui:VisualElement class="connect-input-row">
+                    <ui:TextField name="txt-ip" value="127.0.0.1" class="ip-field" />
+                    <ui:TextField name="txt-port" value="7777" class="port-field" />
+                </ui:VisualElement>
+
+                <!-- Host / Join / Ready / Launch -->
+                <ui:VisualElement class="action-row">
+                    <ui:Button name="btn-host" text="HOST ROOM" class="mc-btn-amber act-btn" />
+                    <ui:Button name="btn-join" text="JOIN IP" class="mc-btn-amber act-btn" />
+                    <ui:Button name="btn-ready" text="READY" class="mc-btn-amber act-btn" />
+                    <ui:Button name="btn-start" text="START MATCH" class="mc-btn-crimson act-btn" />
+                    <ui:Button name="btn-leave" text="LEAVE" class="mc-btn-amber act-btn" />
+                </ui:VisualElement>
+
+                <!-- Discovered LAN Rooms -->
+                <ui:VisualElement class="lan-section">
+                    <ui:Label text="LAN ROOMS (AUTO-DISCOVERY)" class="lan-header-lbl" />
+                    <ui:ScrollView name="lan-rooms-list" class="lan-scroll">
+                        <ui:Label name="lbl-lan-empty" text="SCANNING LOCAL WI-FI (UDP 47777)..." class="lan-empty-lbl" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Player 2 Coral Pedestal -->
+            <ui:VisualElement name="pedestal-p2" class="mc-steel-panel pedestal-card pedestal-p2">
+                <ui:VisualElement class="mc-panel-cap pedestal-cap pedestal-cap-p2">
+                    <ui:Label text="PLAYER 2 · GUEST" class="pedestal-cap-title" />
+                </ui:VisualElement>
+                <ui:VisualElement class="marble-badge marble-badge-p2">
+                    <ui:Label text="P2" class="marble-badge-txt" />
+                </ui:VisualElement>
+                <ui:Label text="CORAL RUNNER" class="pedestal-role-lbl" />
+                <ui:Label name="lbl-p2-status" text="OPEN SLOT" class="pedestal-state-pill" />
+                <ui:Label text="RIGHT LANE (DUEL)" class="pedestal-sub-lbl" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </mc:SafeAreaContainer>
+</ui:UXML>

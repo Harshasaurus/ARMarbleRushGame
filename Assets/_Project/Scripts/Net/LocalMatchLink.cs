@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace MarbleCraft.Net
 {
-    /// <summary>Offline host-authoritative IMatchLink driving Match_Flat, Solo Puzzle, and PlayMode tests zero-alloc.</summary>
-    public sealed class LocalMatchLink : IMatchLink, IDisposable
+    /// <summary>Offline host-authoritative IMatchSession driving Match_Flat, Solo Puzzle, and PlayMode tests zero-alloc.</summary>
+    public sealed class LocalMatchLink : IMatchSession
     {
         private readonly PieceRegistrySO _registry;
         private readonly PieceSpec[] _specs;
@@ -38,6 +38,12 @@ namespace MarbleCraft.Net
 
         /// <summary>Baked pure-C# piece specifications.</summary>
         public PieceSpec[] Specs => _specs;
+
+        /// <summary>Piece registry asset backing baked specs.</summary>
+        public PieceRegistrySO Registry => _registry;
+
+        /// <summary>Local slot controlling pieces in single-player/host mode.</summary>
+        public byte LocalOwnerSlot => 1;
 
         /// <inheritdoc />
         public event Action<MatchEvent> EventReceived;
@@ -106,6 +112,12 @@ namespace MarbleCraft.Net
                 _validator.TryPlace(1, new GridCoord(2, 4, 2), 0, 0, 0, MatchPhase.BuildPhase);
                 _validator.TryPlace(1, new GridCoord(3, 2, 2), 0, 0, 0, MatchPhase.BuildPhase);
                 _validator.TryPlace(0, new GridCoord(4, 1, 2), 0, 0, 0, MatchPhase.BuildPhase);
+                if (_runner.Mode != GameMode.SoloPuzzle)
+                {
+                    _validator.TryPlace(1, new GridCoord(2, 4, 7), 0, 0, 0, MatchPhase.BuildPhase);
+                    _validator.TryPlace(1, new GridCoord(3, 2, 7), 0, 0, 0, MatchPhase.BuildPhase);
+                    _validator.TryPlace(0, new GridCoord(4, 1, 7), 0, 0, 0, MatchPhase.BuildPhase);
+                }
             }
 
             _pendingStarterRamp = false;
@@ -126,6 +138,22 @@ namespace MarbleCraft.Net
             _runner.ResetToLobby(_runner.Mode);
             _runner.BeginCalibration();
             PublishBuildState();
+        }
+
+        /// <summary>Pauses or resumes active match simulation cleanly on peer disconnect without shifting marbles.</summary>
+        public bool SetPeerDisconnectedPaused(bool paused)
+        {
+            if (paused)
+            {
+                return _runner.Pause(PauseReason.PeerDisconnected);
+            }
+
+            if (_runner.Phase == MatchPhase.Paused && _runner.ActivePauseReason == PauseReason.PeerDisconnected)
+            {
+                return _runner.Resume();
+            }
+
+            return false;
         }
 
         /// <summary>Pauses or resumes active match simulation cleanly on >= 5s AR tracking loss without shifting marbles.</summary>

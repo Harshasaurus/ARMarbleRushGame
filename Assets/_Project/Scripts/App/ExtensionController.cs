@@ -16,6 +16,8 @@ namespace MarbleCraft.App
 
         private bool _hasAnchor;
         private PlacedPieceRecord _anchor;
+        private bool _hasPendingAnchor;
+        private PlacedPieceRecord _pendingAnchor;
         private int _candidateCount;
         private byte _portalChannel = 1;
 
@@ -32,23 +34,33 @@ namespace MarbleCraft.App
         public void SetPortalChannel(byte portalChannel)
             => _portalChannel = portalChannel >= 1 && portalChannel <= 4 ? portalChannel : (byte)1;
 
-        public void SetAnchor(PlacedPieceRecord record, LocalMatchLink link, MatchHudPresenter hud, bool allowVisible)
+        public void SetAnchor(PlacedPieceRecord record, IMatchSession link, MatchHudPresenter hud, bool allowVisible)
         {
             _hasAnchor = true;
             _anchor = record;
+            _hasPendingAnchor = false;
             Refresh(link, hud, allowVisible);
+        }
+
+        /// <summary>Tracks a client-submitted piece so it becomes the active anchor once host state sync confirms placement.</summary>
+        public void SetPendingAnchor(PlacedPieceRecord record)
+        {
+            _hasPendingAnchor = true;
+            _pendingAnchor = record;
         }
 
         public void ClearAnchor(MatchHudPresenter hud)
         {
             _hasAnchor = false;
             _anchor = default;
+            _hasPendingAnchor = false;
+            _pendingAnchor = default;
             _candidateCount = 0;
             _shadowPool.HideAll();
             hud?.SetExtendAvailable(false);
         }
 
-        public void RevalidateAfterBoardChange(LocalMatchLink link, MatchHudPresenter hud, bool allowVisible)
+        public void RevalidateAfterBoardChange(IMatchSession link, MatchHudPresenter hud, bool allowVisible)
         {
             if (link == null)
             {
@@ -56,6 +68,14 @@ namespace MarbleCraft.App
                 return;
             }
 
+            if (_hasPendingAnchor && IsRecordStillPresent(link.World, _pendingAnchor))
+            {
+                _hasAnchor = true;
+                _anchor = _pendingAnchor;
+                _hasPendingAnchor = false;
+            }
+
+            byte ownerSlot = link.LocalOwnerSlot;
             if (_hasAnchor && !IsRecordStillPresent(link.World, _anchor))
             {
                 _hasAnchor = false;
@@ -63,7 +83,7 @@ namespace MarbleCraft.App
                 int count = link.World.CopyActiveRecordsTo(_scratch);
                 for (int i = count - 1; i >= 0; i--)
                 {
-                    if (_scratch[i].OwnerSlot == 1)
+                    if (_scratch[i].OwnerSlot == ownerSlot)
                     {
                         _hasAnchor = true;
                         _anchor = _scratch[i];
@@ -75,7 +95,7 @@ namespace MarbleCraft.App
             Refresh(link, hud, allowVisible);
         }
 
-        public void Refresh(LocalMatchLink link, MatchHudPresenter hud, bool allowVisible, ushort? targetPaletteOverride = null)
+        public void Refresh(IMatchSession link, MatchHudPresenter hud, bool allowVisible, ushort? targetPaletteOverride = null)
         {
             if (!_hasAnchor || !allowVisible || link == null)
             {
@@ -99,7 +119,7 @@ namespace MarbleCraft.App
                 _anchor,
                 targetPalette,
                 candidateFlags,
-                1,
+                link.LocalOwnerSlot,
                 _candidates);
 
             if (_candidateCount > 0)
@@ -114,7 +134,7 @@ namespace MarbleCraft.App
             }
         }
 
-        public bool TryExtendPrimary(LocalMatchLink link, MatchHudPresenter hud, bool allowVisible)
+        public bool TryExtendPrimary(IMatchSession link, MatchHudPresenter hud, bool allowVisible)
         {
             if (_candidateCount <= 0 || link == null)
             {
@@ -140,13 +160,14 @@ namespace MarbleCraft.App
 
         public void SetHighlightedShadow(int index) => _shadowPool.SetHighlighted(index);
 
-        public bool PlaceCandidate(in ExtensionCandidate cand, LocalMatchLink link, MatchHudPresenter hud, bool allowVisible)
+        public bool PlaceCandidate(in ExtensionCandidate cand, IMatchSession link, MatchHudPresenter hud, bool allowVisible)
         {
             if (link == null)
             {
                 return false;
             }
 
+            byte ownerSlot = link.LocalOwnerSlot;
             int beforeCount = link.World.TotalPieceCount;
             link.SendPlacePiece(new PlacePieceCommand(
                 cand.PaletteIndex,
@@ -154,19 +175,27 @@ namespace MarbleCraft.App
                 (byte)cand.Origin.Y,
                 (byte)cand.Origin.Z,
                 cand.RotStepsY,
-                1,
+                ownerSlot,
                 cand.Flags));
+
+            var record = new PlacedPieceRecord(
+                cand.PaletteIndex,
+                (byte)cand.Origin.X,
+                (byte)cand.Origin.Y,
+                (byte)cand.Origin.Z,
+                cand.RotStepsY,
+                ownerSlot,
+                cand.Flags);
 
             if (link.World.TotalPieceCount > beforeCount)
             {
-                SetAnchor(new PlacedPieceRecord(
-                    cand.PaletteIndex,
-                    (byte)cand.Origin.X,
-                    (byte)cand.Origin.Y,
-                    (byte)cand.Origin.Z,
-                    cand.RotStepsY,
-                    1,
-                    cand.Flags), link, hud, allowVisible);
+                SetAnchor(record, link, hud, allowVisible);
+                return true;
+            }
+
+            if (link is NetcodeMatchLink net && !net.IsHostSession)
+            {
+                SetPendingAnchor(record);
                 return true;
             }
 

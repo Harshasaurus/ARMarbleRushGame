@@ -14,7 +14,7 @@
                     <ui:Label name="lbl-scale" text="0.050" class="resource-val" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label text="MARBLECRAFT AR · M4" class="top-status-pill" />
+            <ui:Label text="MARBLECRAFT AR · M5" class="top-status-pill" />
             <ui:Button name="btn-settings" text="CFG" class="mc-btn-amber square-icon-btn" />
         </ui:VisualElement>
 

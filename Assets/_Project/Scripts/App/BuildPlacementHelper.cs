@@ -15,7 +15,7 @@ namespace MarbleCraft.App
             ArenaMapper mapper,
             PieceViewPool piecePool,
             GhostPreview ghost,
-            LocalMatchLink matchLink,
+            IMatchSession matchLink,
             MatchHudPresenter hud,
             int activeLayerY,
             byte activeRotStepsY,
@@ -64,13 +64,14 @@ namespace MarbleCraft.App
                 return;
             }
 
+            byte ownerSlot = matchLink.LocalOwnerSlot;
             if (eraseMode)
             {
                 bool occupied = matchLink.World.IsOccupied(cell);
                 ghost.SetPose(cell, activeRotStepsY, visible: true, occupied ? GhostState.MintValidConnected : GhostState.RedInvalid);
                 if (commitTap)
                 {
-                    matchLink.SendRemovePiece((byte)cell.X, (byte)cell.Y, (byte)cell.Z, 1);
+                    matchLink.SendRemovePiece((byte)cell.X, (byte)cell.Y, (byte)cell.Z, ownerSlot);
                 }
 
                 return;
@@ -99,7 +100,7 @@ namespace MarbleCraft.App
                 selected,
                 cell,
                 activeRotStepsY,
-                1,
+                ownerSlot,
                 autoSnapEnabled);
 
             GhostState ghostState = !snap.IsValid
@@ -121,18 +122,23 @@ namespace MarbleCraft.App
                     (byte)snap.Origin.Y,
                     (byte)snap.Origin.Z,
                     snap.RotStepsY,
-                    1,
+                    ownerSlot,
                     flags));
+                var placedRecord = new PlacedPieceRecord(
+                    selected,
+                    (byte)snap.Origin.X,
+                    (byte)snap.Origin.Y,
+                    (byte)snap.Origin.Z,
+                    snap.RotStepsY,
+                    ownerSlot,
+                    flags);
                 if (matchLink.World.TotalPieceCount > beforeCount)
                 {
-                    extensionController?.SetAnchor(new PlacedPieceRecord(
-                        selected,
-                        (byte)snap.Origin.X,
-                        (byte)snap.Origin.Y,
-                        (byte)snap.Origin.Z,
-                        snap.RotStepsY,
-                        1,
-                        flags), matchLink, hud, allowVisible: true);
+                    extensionController?.SetAnchor(placedRecord, matchLink, hud, allowVisible: true);
+                }
+                else
+                {
+                    extensionController?.SetPendingAnchor(placedRecord);
                 }
 
                 if (snap.IsValid && snap.LowSpeedWarning)

@@ -56,7 +56,8 @@ namespace MarbleCraft.App
         private GhostPreview _ghost;
         private PeekTrajectoryView _peekView;
         private ExtensionController _extensionController;
-        private LocalMatchLink _matchLink;
+        private IMatchSession _matchLink;
+        private bool _ownsSession;
         private CalibrationOverlayPresenter _calibPresenter;
         private MatchHudPresenter _hud;
         private TrackCodeModalController _codeModal;
@@ -130,7 +131,17 @@ namespace MarbleCraft.App
             _peekView = peekGo.AddComponent<PeekTrajectoryView>();
             _peekView.Initialize(_mapper);
 
-            _matchLink = new LocalMatchLink(_registry, _matchConfig);
+            if (MultiplayerSessionContext.HasActiveSession)
+            {
+                _matchLink = MultiplayerSessionContext.ActiveSession;
+                _ownsSession = false;
+            }
+            else
+            {
+                _matchLink = new LocalMatchLink(_registry, _matchConfig);
+                _ownsSession = true;
+            }
+
             _extensionController = new ExtensionController(_mapper, _arenaRoot, _registry);
             _matchLink.EventReceived += HandleMatchEvent;
             _matchLink.BuildStateReceived += HandleBuildState;
@@ -184,10 +195,15 @@ namespace MarbleCraft.App
                 _hud.SetOcclusionActive(false);
             }
 
-            _matchLink.StartCalibrationMatch(GameMode.SoloPuzzle, loadStarterRamp: true);
-            _matchLink.SetUnlimitedBudget(true);
-            _hud?.SetUnlimitedBudget(true);
-            _hud?.SetKp(0, unlimited: true);
+            if (_ownsSession)
+            {
+                _matchLink.StartCalibrationMatch(GameMode.SoloPuzzle, loadStarterRamp: true);
+                _matchLink.SetUnlimitedBudget(true);
+            }
+
+            bool isUnlimited = _matchLink.UnlimitedBudget;
+            _hud?.SetUnlimitedBudget(isUnlimited);
+            _hud?.SetKp(_matchLink.World.GetOwnerKp(_matchLink.LocalOwnerSlot), isUnlimited);
             ActivateOriginMode(useMarker: false);
             _dirtyVisualSync = true;
         }
@@ -271,7 +287,11 @@ namespace MarbleCraft.App
                 _matchLink.EventReceived -= HandleMatchEvent;
                 _matchLink.BuildStateReceived -= HandleBuildState;
                 _matchLink.SnapshotReceived -= HandleRaceSnapshots;
-                _matchLink.Dispose();
+                if (_ownsSession)
+                {
+                    _matchLink.Dispose();
+                }
+
                 _matchLink = null;
             }
         }
@@ -511,7 +531,8 @@ namespace MarbleCraft.App
 
         private void HandleBuildState(BuildStateSync sync)
         {
-            _hud?.SetKp(sync.KpPlayerA, _matchLink != null && _matchLink.UnlimitedBudget);
+            int ownerKp = _matchLink != null && _matchLink.LocalOwnerSlot == 2 ? sync.KpPlayerB : sync.KpPlayerA;
+            _hud?.SetKp(ownerKp, _matchLink != null && _matchLink.UnlimitedBudget);
             _hud?.SetUndoRedoState(_matchLink != null && _matchLink.CanUndo, _matchLink != null && _matchLink.CanRedo);
         }
 
@@ -576,7 +597,7 @@ namespace MarbleCraft.App
             _extensionController?.TryExtendPrimary(_matchLink, _hud, allowVisible: true);
         }
 
-        private void HandleReady() => _matchLink?.SendReadyToggle(1, true);
+        private void HandleReady() => _matchLink?.SendReadyToggle(_matchLink.LocalOwnerSlot, true);
         private void HandleUndo() => _matchLink?.SendUndo();
         private void HandleRedo() => _matchLink?.SendRedo();
         private void HandleClearBoard()
@@ -589,11 +610,12 @@ namespace MarbleCraft.App
         {
             _marblePool?.HideAll();
             bool wasUnlimited = _matchLink == null || _matchLink.UnlimitedBudget;
-            _matchLink?.StartCalibrationMatch(GameMode.SoloPuzzle, loadStarterRamp: true);
+            GameMode modeToStart = _ownsSession || _matchLink == null ? GameMode.SoloPuzzle : _matchLink.StateRunner.Mode;
+            _matchLink?.StartCalibrationMatch(modeToStart, loadStarterRamp: true);
             if (_matchLink != null)
             {
                 _matchLink.SetUnlimitedBudget(wasUnlimited);
-                _hud?.SetKp(_matchLink.World.GetOwnerKp(1), wasUnlimited);
+                _hud?.SetKp(_matchLink.World.GetOwnerKp(_matchLink.LocalOwnerSlot), wasUnlimited);
             }
             if (_isLocked)
             {
@@ -668,8 +690,25 @@ namespace MarbleCraft.App
             return picked != null && picked.pickingMode == PickingMode.Position && !(picked is SafeAreaContainer);
         }
 
-        private void HandleMenuRequested() => LoadSceneOnce(_mainMenuSceneName);
-        private void HandleVirtualDeskRequested() => LoadSceneOnce(_virtualDeskSceneName);
+        private void HandleMenuRequested()
+        {
+            if (!_ownsSession || MultiplayerSessionContext.HasActiveSession)
+            {
+                MultiplayerSessionContext.ClearAndDispose();
+            }
+
+            LoadSceneOnce(_mainMenuSceneName);
+        }
+
+        private void HandleVirtualDeskRequested()
+        {
+            if (!_ownsSession && _matchLink != null)
+            {
+                _matchLink.ConfirmArOriginLocked();
+            }
+
+            LoadSceneOnce(_virtualDeskSceneName);
+        }
 
         private async void LoadSceneOnce(string sceneName)
         {
