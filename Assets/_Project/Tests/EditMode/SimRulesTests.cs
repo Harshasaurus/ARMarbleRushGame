@@ -275,5 +275,50 @@ namespace MarbleCraft.Tests.EditMode
             // Non-overlapping exit after X=7 is still accepted
             Assert.IsTrue(validator.TryPlace(0, new GridCoord(8, 0, 4), 0, 1, 0, MatchPhase.BuildPhase).Accepted);
         }
+
+        [Test]
+        public void TrackExtensionAssist_CollectsValidOpenEndExtensions_ZeroAlloc()
+        {
+            var world = new GridWorld(GameMode.SoloPuzzle, 500);
+            var validator = new PlacementValidator(world, _specs);
+            var buffer = new ExtensionCandidate[8];
+
+            // Bridge at (6, 0, 4), rot=0 -> forward (8, 0, 4) and backward (4, 0, 4)
+            var bridgeRec = new PlacedPieceRecord(3, 6, 0, 4, 0, 1);
+            Assert.IsTrue(validator.TryPlace(bridgeRec.PaletteIndex, bridgeRec.Origin, bridgeRec.RotStepsY, 1, 0, MatchPhase.BuildPhase).Accepted);
+
+            int count = TrackExtensionAssist.CollectSamePieceExtensions(world, validator, _specs, bridgeRec, 1, buffer);
+            Assert.AreEqual(2, count);
+            Assert.AreEqual(new GridCoord(8, 0, 4), buffer[0].Origin);
+            Assert.IsTrue(buffer[0].IsForwardExit);
+            Assert.AreEqual(new GridCoord(4, 0, 4), buffer[1].Origin);
+            Assert.IsFalse(buffer[1].IsForwardExit);
+
+            // Occupy (5, 0, 4) upstream -> backward end no longer open, only forward (8, 0, 4) remains
+            Assert.IsTrue(validator.TryPlace(0, new GridCoord(5, 0, 4), 0, 1, 0, MatchPhase.BuildPhase).Accepted);
+            int openAfter = TrackExtensionAssist.CollectSamePieceExtensions(world, validator, _specs, bridgeRec, 1, buffer);
+            Assert.AreEqual(1, openAfter);
+            Assert.AreEqual(new GridCoord(8, 0, 4), buffer[0].Origin);
+
+            // Ramp gentle steps cleanly downhill (Y-1) forward and uphill (Y+1) backward
+            var rampRec = new PlacedPieceRecord(0, 4, 4, 2, 0, 1);
+            Assert.IsTrue(validator.TryPlace(rampRec.PaletteIndex, rampRec.Origin, 0, 1, 0, MatchPhase.BuildPhase).Accepted);
+            int rampCount = TrackExtensionAssist.CollectSamePieceExtensions(world, validator, _specs, rampRec, 1, buffer);
+            Assert.AreEqual(2, rampCount);
+            Assert.AreEqual(new GridCoord(5, 3, 2), buffer[0].Origin);
+            Assert.AreEqual(new GridCoord(3, 5, 2), buffer[1].Origin);
+
+            // Riser pillar extends directly upward
+            var pillarRec = new PlacedPieceRecord(4, 10, 0, 7, 0, 1);
+            Assert.IsTrue(validator.TryPlace(pillarRec.PaletteIndex, pillarRec.Origin, 0, 1, 0, MatchPhase.BuildPhase).Accepted);
+            int pillarCount = TrackExtensionAssist.CollectSamePieceExtensions(world, validator, _specs, pillarRec, 1, buffer);
+            Assert.AreEqual(1, pillarCount);
+            Assert.AreEqual(new GridCoord(10, 1, 7), buffer[0].Origin);
+
+            Assert.That(() =>
+            {
+                TrackExtensionAssist.CollectSamePieceExtensions(world, validator, _specs, bridgeRec, 1, buffer);
+            }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+        }
     }
 }

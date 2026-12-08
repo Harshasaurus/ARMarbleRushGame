@@ -47,6 +47,7 @@
                 <ui:Button name="btn-layer-down" text="LAYER -" class="mc-btn-amber hud-tool-btn" />
                 <ui:Button name="btn-rotate" text="ROT 90°" class="mc-btn-amber hud-tool-btn" />
                 <ui:Button name="btn-snap" text="SNAP: AUTO" class="mc-btn-amber hud-tool-btn" />
+                <ui:Button name="btn-extend" text="EXTEND +" class="mc-btn-amber hud-tool-btn" />
                 <ui:Button name="btn-erase" text="ERASE: OFF" class="mc-btn-crimson hud-tool-btn" />
                 <ui:Button name="btn-ready" text="RACE!" class="mc-btn-amber hud-tool-btn" />
             </ui:VisualElement>

@@ -134,5 +134,49 @@ namespace MarbleCraft.Tests.PlayMode
                 Object.DestroyImmediate(arenaGo);
             }
         }
+
+        [Test]
+        public void ExtensionController_SpawnsShadowsAtOpenEnds_RaycastsAndChainsCleanly()
+        {
+            var arenaGo = new GameObject("ArenaExtendTest");
+            try
+            {
+                var mapper = new ArenaMapper(arenaGo.transform, 0.05f);
+                using var link = new LocalMatchLink(_registry, _config);
+                link.StartLocalMatch(GameMode.SoloPuzzle, loadStarterRamp: false);
+                link.SetUnlimitedBudget(true);
+
+                var ext = new ExtensionController(mapper, arenaGo.transform, _registry);
+
+                // Place bridge_flat_2 at (4, 0, 4) -> forward extension candidate at (6, 0, 4)
+                var first = new PlacedPieceRecord(3, 4, 0, 4, 0, 1);
+                link.SendPlacePiece(new PlacePieceCommand(first.PaletteIndex, first.X, first.Y, first.Z, first.RotStepsY, 1));
+                ext.SetAnchor(first, link, null, allowVisible: true);
+
+                Assert.GreaterOrEqual(ext.CandidateCount, 1);
+
+                // Raycast straight down onto forward shadow preview cell (6, 0, 4)
+                Vector3 shadowCenterWorld = mapper.SimToWorld(new Vector3(6.5f, 0.025f, 4.5f));
+                var shadowRay = new Ray(shadowCenterWorld + Vector3.up * 0.5f, Vector3.down);
+                bool hit = ext.TryRaycastShadow(shadowRay, out ExtensionCandidate cand, out int hitIdx, out _);
+                Assert.IsTrue(hit, "Extension shadow at open exit must be raycast-hittable.");
+                Assert.GreaterOrEqual(hitIdx, 0);
+                Assert.AreEqual(new GridCoord(6, 0, 4), cand.Origin);
+
+                // Commit tapped shadow -> extends board to 2 pieces & shifts next shadow forward to (8, 0, 4)
+                Assert.IsTrue(ext.PlaceCandidate(cand, link, null, allowVisible: true));
+                Assert.AreEqual(2, link.World.TotalPieceCount);
+                Assert.IsTrue(link.World.IsOccupied(new GridCoord(6, 0, 4)));
+                Assert.IsTrue(link.World.IsOccupied(new GridCoord(7, 0, 4)));
+                Assert.GreaterOrEqual(ext.CandidateCount, 1);
+                Assert.AreEqual(new GridCoord(6, 0, 4), ext.AnchorRecord.Origin);
+                Assert.IsTrue(ext.TryExtendPrimary(link, null, allowVisible: true));
+                Assert.IsTrue(link.World.IsOccupied(new GridCoord(8, 0, 4)));
+            }
+            finally
+            {
+                Object.DestroyImmediate(arenaGo);
+            }
+        }
     }
 }

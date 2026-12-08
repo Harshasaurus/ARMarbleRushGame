@@ -34,6 +34,7 @@ namespace MarbleCraft.UI
         private readonly Button _layerDownBtn;
         private readonly Button _rotateBtn;
         private readonly Button _snapBtn;
+        private readonly Button _extendBtn;
         private readonly Button _eraseBtn;
         private readonly Button _readyBtn;
         private readonly Button _resetBtn;
@@ -91,6 +92,7 @@ namespace MarbleCraft.UI
         public event Action ClearRequested;
         public event Action PeekToggled;
         public event Action SnapToggled;
+        public event Action ExtendRequested;
         public event Action BudgetToggled;
         public event Action ChannelCycled;
         public event Action CodeModalRequested;
@@ -120,6 +122,7 @@ namespace MarbleCraft.UI
             _layerDownBtn = _root.Q<Button>("btn-layer-down");
             _rotateBtn = _root.Q<Button>("btn-rotate");
             _snapBtn = _root.Q<Button>("btn-snap");
+            _extendBtn = _root.Q<Button>("btn-extend");
             _eraseBtn = _root.Q<Button>("btn-erase");
             _readyBtn = _root.Q<Button>("btn-ready");
             _resetBtn = _root.Q<Button>("btn-reset");
@@ -251,6 +254,15 @@ namespace MarbleCraft.UI
             if (_snapBtn != null)
             {
                 _snapBtn.text = enabled ? "SNAP: AUTO" : "SNAP: MAN";
+            }
+        }
+
+        /// <summary>Updates open-end Extend button interactable state.</summary>
+        public void SetExtendAvailable(bool available)
+        {
+            if (_extendBtn != null)
+            {
+                _extendBtn.SetEnabled(available);
             }
         }
 
@@ -576,6 +588,7 @@ namespace MarbleCraft.UI
             if (_layerDownBtn != null) _layerDownBtn.clicked += OnLayerDown;
             if (_rotateBtn != null) _rotateBtn.clicked += OnRotate;
             if (_snapBtn != null) _snapBtn.clicked += OnSnap;
+            if (_extendBtn != null) _extendBtn.clicked += OnExtend;
             if (_eraseBtn != null) _eraseBtn.clicked += OnErase;
             if (_readyBtn != null) _readyBtn.clicked += OnReady;
             if (_resetBtn != null) _resetBtn.clicked += OnReset;
@@ -608,6 +621,7 @@ namespace MarbleCraft.UI
             if (_layerDownBtn != null) _layerDownBtn.clicked -= OnLayerDown;
             if (_rotateBtn != null) _rotateBtn.clicked -= OnRotate;
             if (_snapBtn != null) _snapBtn.clicked -= OnSnap;
+            if (_extendBtn != null) _extendBtn.clicked -= OnExtend;
             if (_eraseBtn != null) _eraseBtn.clicked -= OnErase;
             if (_readyBtn != null) _readyBtn.clicked -= OnReady;
             if (_resetBtn != null) _resetBtn.clicked -= OnReset;
@@ -638,6 +652,7 @@ namespace MarbleCraft.UI
         private void OnLayerDown() => LayerDeltaRequested?.Invoke(-1);
         private void OnRotate() => RotateRequested?.Invoke();
         private void OnSnap() => SnapToggled?.Invoke();
+        private void OnExtend() => ExtendRequested?.Invoke();
         private void OnErase() => EraseToggled?.Invoke();
         private void OnReady() => ReadyRequested?.Invoke();
         private void OnReset() => ResetRequested?.Invoke();

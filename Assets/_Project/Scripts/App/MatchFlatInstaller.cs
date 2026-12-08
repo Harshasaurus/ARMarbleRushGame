@@ -36,6 +36,7 @@ namespace MarbleCraft.App
         private PeekTrajectoryView _peekView;
         private OrbitCameraRig _orbitRig;
         private LineRenderer _layerSliceOutline;
+        private ExtensionController _extensionController;
         private LocalMatchLink _matchLink;
         private MatchHudPresenter _hud;
         private TrackCodeModalController _codeModal;
@@ -76,6 +77,7 @@ namespace MarbleCraft.App
             _peekView.Initialize(_mapper);
 
             _matchLink = new LocalMatchLink(_registry, _matchConfig);
+            _extensionController = new ExtensionController(_mapper, _arenaRoot, _registry);
             _matchLink.EventReceived += HandleMatchEvent;
             _matchLink.BuildStateReceived += HandleBuildState;
             _matchLink.SnapshotReceived += HandleRaceSnapshots;
@@ -85,6 +87,7 @@ namespace MarbleCraft.App
             _hud.LayerDeltaRequested += HandleLayerDelta;
             _hud.RotateRequested += HandleRotate;
             _hud.SnapToggled += HandleSnapToggle;
+            _hud.ExtendRequested += HandleExtend;
             _hud.EraseToggled += HandleEraseToggle;
             _hud.ReadyRequested += HandleReady;
             _hud.ResetRequested += HandleResetMatch;
@@ -116,6 +119,7 @@ namespace MarbleCraft.App
             }
 
             _hud.SetAutoSnap(_autoSnapEnabled);
+            _hud.SetExtendAvailable(false);
             _hud.SetUndoRedoState(false, false);
             _hud.SetPortalChannel(_portalChannel, IsPortalSelected(_hud.SelectedPaletteIndex));
             _dirtyVisualSync = true;
@@ -129,6 +133,7 @@ namespace MarbleCraft.App
                 _hud.LayerDeltaRequested -= HandleLayerDelta;
                 _hud.RotateRequested -= HandleRotate;
                 _hud.SnapToggled -= HandleSnapToggle;
+                _hud.ExtendRequested -= HandleExtend;
                 _hud.EraseToggled -= HandleEraseToggle;
                 _hud.ReadyRequested -= HandleReady;
                 _hud.ResetRequested -= HandleResetMatch;
@@ -178,6 +183,8 @@ namespace MarbleCraft.App
                 _dirtyVisualSync = false;
                 _piecePool.SyncFromGrid(_matchLink.World, _recordScratch);
                 _hud?.SetUndoRedoState(_matchLink.CanUndo, _matchLink.CanRedo);
+                bool buildNow = _matchLink.StateRunner.Phase == MatchPhase.BuildPhase || _matchLink.StateRunner.Phase == MatchPhase.UpgradeBuildPhase;
+                _extensionController?.RevalidateAfterBoardChange(_matchLink, _hud, buildNow && !_eraseMode && (_codeModal == null || !_codeModal.IsOpen));
                 if (_peekEnabled)
                 {
                     RefreshPeekSamples();
@@ -209,18 +216,21 @@ namespace MarbleCraft.App
 
             if (!isBuild || (_codeModal != null && _codeModal.IsOpen))
             {
+                _extensionController?.Refresh(_matchLink, _hud, allowVisible: false);
                 _ghost.SetPose(default, 0, visible: false, GhostState.CyanValidStandalone);
                 return;
             }
 
             if (!_touchInput.ReadPointer(_orbitRig, IsPointerOverUi, out Vector2 screenPos, out bool pressedThisFrame))
             {
+                _extensionController?.SetHighlightedShadow(-1);
                 _ghost.SetPose(default, 0, visible: false, GhostState.CyanValidStandalone);
                 return;
             }
 
             if (IsPointerOverUi(screenPos))
             {
+                _extensionController?.SetHighlightedShadow(-1);
                 _ghost.SetPose(default, 0, visible: false, GhostState.CyanValidStandalone);
                 return;
             }
@@ -238,7 +248,8 @@ namespace MarbleCraft.App
                 _activeRotStepsY,
                 _portalChannel,
                 _autoSnapEnabled,
-                _eraseMode);
+                _eraseMode,
+                _extensionController);
         }
 
         private bool IsPointerOverUi(Vector2 screenPos)
@@ -319,6 +330,18 @@ namespace MarbleCraft.App
         {
             _eraseMode = !_eraseMode;
             _hud?.SetEraseMode(_eraseMode);
+            _extensionController?.Refresh(_matchLink, _hud, !_eraseMode);
+        }
+
+        private void HandleExtend()
+        {
+            if (_eraseMode)
+            {
+                _eraseMode = false;
+                _hud?.SetEraseMode(false);
+            }
+
+            _extensionController?.TryExtendPrimary(_matchLink, _hud, allowVisible: true);
         }
 
         private void HandleReady() => _matchLink?.SendReadyToggle(1, true);
@@ -366,6 +389,7 @@ namespace MarbleCraft.App
         private void HandleClearBoard()
         {
             _matchLink?.SendClearBoard();
+            _extensionController?.ClearAnchor(_hud);
             _peekView?.Hide();
             _hud?.ShowToastMessage("BOARD CLEARED");
         }

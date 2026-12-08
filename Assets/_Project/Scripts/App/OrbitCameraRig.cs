@@ -10,10 +10,10 @@ namespace MarbleCraft.App
         [SerializeField] private float _yawDeg = -32f;
         [SerializeField] private float _pitchDeg = 42f;
         [SerializeField] private float _distance = 0.92f;
-        [SerializeField] private float _minDistance = 0.45f;
+        [SerializeField] private float _minDistance = 0.16f;
         [SerializeField] private float _maxDistance = 1.65f;
         [SerializeField] private float _orbitSensitivity = 0.28f;
-        [SerializeField] private float _zoomSensitivity = 0.06f;
+        [SerializeField] private float _zoomSensitivity = 0.05f;
 
         private bool _dragging;
         private Vector2 _lastPointerPos;

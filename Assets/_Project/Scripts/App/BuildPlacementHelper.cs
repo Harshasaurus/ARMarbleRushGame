@@ -21,8 +21,33 @@ namespace MarbleCraft.App
             byte activeRotStepsY,
             byte portalChannel,
             bool autoSnapEnabled,
-            bool eraseMode)
+            bool eraseMode,
+            ExtensionController extensionController = null)
         {
+            if (!eraseMode && extensionController != null && extensionController.CandidateCount > 0)
+            {
+                if (extensionController.TryRaycastShadow(ray, out ExtensionCandidate shadowCand, out int shadowIdx, out float shadowDist))
+                {
+                    float solidPieceDist = float.PositiveInfinity;
+                    bool hasSolidPiece = piecePool != null && piecePool.TryRaycastPlacedPieces(
+                        ray, matchLink.World, matchLink.Specs, out _, out _, out _, out solidPieceDist);
+
+                    if (!hasSolidPiece || shadowDist <= solidPieceDist + 0.01f)
+                    {
+                        extensionController.SetHighlightedShadow(shadowIdx);
+                        ghost.SetPose(default, 0, visible: false, GhostState.CyanValidStandalone);
+                        if (commitTap)
+                        {
+                            extensionController.PlaceCandidate(shadowCand, matchLink, hud, allowVisible: true);
+                        }
+
+                        return;
+                    }
+                }
+
+                extensionController.SetHighlightedShadow(-1);
+            }
+
             if (!TryResolveBuildTarget(
                 ray,
                 mapper,
@@ -89,6 +114,7 @@ namespace MarbleCraft.App
             {
                 bool isPortal = selectedSpec.IsValid && selectedSpec.PieceId == "portal_pair";
                 byte flags = isPortal ? portalChannel : (byte)0;
+                int beforeCount = matchLink.World.TotalPieceCount;
                 matchLink.SendPlacePiece(new PlacePieceCommand(
                     selected,
                     (byte)snap.Origin.X,
@@ -97,6 +123,18 @@ namespace MarbleCraft.App
                     snap.RotStepsY,
                     1,
                     flags));
+                if (matchLink.World.TotalPieceCount > beforeCount)
+                {
+                    extensionController?.SetAnchor(new PlacedPieceRecord(
+                        selected,
+                        (byte)snap.Origin.X,
+                        (byte)snap.Origin.Y,
+                        (byte)snap.Origin.Z,
+                        snap.RotStepsY,
+                        1,
+                        flags), matchLink, hud, allowVisible: true);
+                }
+
                 if (snap.IsValid && snap.LowSpeedWarning)
                 {
                     hud.ShowToastMessage("LOW-SPEED LOOP WARNING: ADD BOOSTER!", 2.5f);
