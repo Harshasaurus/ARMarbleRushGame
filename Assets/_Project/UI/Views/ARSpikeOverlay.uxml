@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mc="MarbleCraft.UI">
+    <Style src="../Styles/MarbleCraftTokens.uss" />
+    <Style src="../Styles/ARSpikeOverlay.uss" />
+    <mc:SafeAreaContainer name="safe-root" class="mc-safe-area-root spike-overlay">
+        <ui:VisualElement class="spike-top-bar">
+            <ui:Button name="btn-menu" text="← MENU" class="mc-btn-amber spike-btn" />
+            <ui:Label name="lbl-status" text="SCANNING HORIZONTAL TABLE SURFACE..." class="spike-status" />
+            <ui:Label name="lbl-planes" text="PLANES: 0" class="spike-plane-pill" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="spike-bottom-bar">
+            <ui:Label name="lbl-hint" text="Aim at a flat table (&gt;= 0.6m x 0.4m) and tap to preview 0.80m x 0.50m wire box" class="spike-hint" />
+            <ui:VisualElement class="spike-actions">
+                <ui:Button name="btn-rot-left" text="YAW -15°" class="mc-btn-crimson spike-btn" />
+                <ui:Button name="btn-rot-right" text="YAW +15°" class="mc-btn-crimson spike-btn" />
+                <ui:Button name="btn-reset" text="RESET" class="mc-btn-crimson spike-btn" />
+                <ui:Button name="btn-lock" text="LOCK TABLE ✓" class="mc-btn-amber spike-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </mc:SafeAreaContainer>
+</ui:UXML>

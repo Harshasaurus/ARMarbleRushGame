@@ -1,0 +1,54 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mc="MarbleCraft.UI">
+    <Style src="../Styles/MarbleCraftTokens.uss" />
+    <Style src="../Styles/MatchHud.uss" />
+    <mc:SafeAreaContainer name="safe-root" picking-mode="Ignore" class="mc-safe-area-root match-hud-root">
+        <ui:VisualElement name="top-rail" class="hud-top-rail">
+            <ui:VisualElement class="hud-pill-row">
+                <ui:VisualElement class="hud-pill">
+                    <ui:Label text="KP" class="hud-pill-tag" />
+                    <ui:Label name="lbl-kp" text="100" class="hud-pill-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="hud-pill">
+                    <ui:Label text="LAYER" class="hud-pill-tag" />
+                    <ui:Label name="lbl-layer" text="Y0" class="hud-pill-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="hud-pill">
+                    <ui:Label text="ROT" class="hud-pill-tag" />
+                    <ui:Label name="lbl-rot" text="0°" class="hud-pill-val" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:Label name="lbl-phase" text="BUILD 75s" class="hud-phase-label" />
+
+            <ui:VisualElement class="hud-pill-row">
+                <ui:Button name="btn-reset" text="RESET" class="mc-btn-crimson hud-mini-btn" />
+                <ui:Button name="btn-menu" text="MENU" class="mc-btn-amber hud-mini-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:Label name="lbl-toast" text="" picking-mode="Ignore" class="hud-toast" />
+
+        <ui:VisualElement picking-mode="Ignore" class="hud-mid-row">
+            <ui:VisualElement name="tool-rail" class="hud-tool-col">
+                <ui:Button name="btn-layer-up" text="LAYER +" class="mc-btn-amber hud-tool-btn" />
+                <ui:Button name="btn-layer-down" text="LAYER -" class="mc-btn-amber hud-tool-btn" />
+                <ui:Button name="btn-rotate" text="ROT 90°" class="mc-btn-amber hud-tool-btn" />
+                <ui:Button name="btn-erase" text="ERASE: OFF" class="mc-btn-crimson hud-tool-btn" />
+                <ui:Button name="btn-ready" text="RACE!" class="mc-btn-amber hud-tool-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="palette-bar" class="hud-bottom-bar" />
+
+        <ui:VisualElement name="result-overlay" class="result-overlay">
+            <ui:VisualElement class="mc-steel-panel result-card">
+                <ui:Label name="lbl-result-title" text="FINISH!" class="result-title" />
+                <ui:Label name="lbl-result-sub" text="Time: 0s" class="result-subtitle" />
+                <ui:VisualElement class="result-actions">
+                    <ui:Button name="btn-rematch" text="BUILD AGAIN" class="mc-btn-amber result-btn" />
+                    <ui:Button name="btn-result-menu" text="MAIN MENU" class="mc-btn-crimson result-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </mc:SafeAreaContainer>
+</ui:UXML>

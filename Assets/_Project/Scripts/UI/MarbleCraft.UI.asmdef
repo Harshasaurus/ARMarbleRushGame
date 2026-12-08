@@ -1,0 +1,19 @@
+{
+  "name": "MarbleCraft.UI",
+  "rootNamespace": "MarbleCraft.UI",
+  "references": [
+    "MarbleCraft.Core",
+    "MarbleCraft.Sim",
+    "MarbleCraft.Data",
+    "MarbleCraft.Presentation"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

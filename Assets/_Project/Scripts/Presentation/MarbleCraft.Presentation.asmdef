@@ -1,0 +1,19 @@
+{
+  "name": "MarbleCraft.Presentation",
+  "rootNamespace": "MarbleCraft.Presentation",
+  "references": [
+    "MarbleCraft.Core",
+    "MarbleCraft.Sim",
+    "MarbleCraft.Data",
+    "MarbleCraft.AR"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

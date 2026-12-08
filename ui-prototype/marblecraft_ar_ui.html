@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MarbleCraft AR — Dash Game Style Mobile UI</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg-stage: #1a2a3a;
+      --rail-dark: #102136;
+      --rail-mid: #17304c;
+      --cyan-edge: #27c8d9;
+      --cyan-beam: #2bf5ed;
+      --panel-fill: #1b4963;
+      --panel-dark: #112d42;
+      --panel-deep: #0b1929;
+      --panel-stroke: #08121d;
+      --bracket-orange: #e37424;
+      --amber-top: #ffd23f;
+      --amber-mid: #f59a16;
+      --amber-bot: #d97308;
+      --amber-lip: #8c4104;
+      --crimson-top: #f25749;
+      --crimson-bot: #b82924;
+      --crimson-lip: #691311;
+      --tab-blue-top: #23497a;
+      --tab-blue-bot: #13294a;
+    }
+
+    body {
+      font-family: 'Bahnschrift', 'Rajdhani', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    .font-game {
+      font-family: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'Impact', 'Arial Narrow', system-ui, sans-serif;
+      letter-spacing: 0.03em;
+    }
+
+    .font-num {
+      font-family: 'Bahnschrift', 'Consolas', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .txt-shadow {
+      text-shadow: 0 2px 0 rgba(5, 11, 19, 0.92), 0 0 8px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Authentic 915 x 412 Landscape Phone Bezel */
+    .phone-bezel {
+      background: linear-gradient(155deg, #272d36 0%, #0b0f14 45%, #1d232b 100%);
+      border-radius: 36px;
+      padding: 11px;
+      border: 2px solid #414a57;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.72), inset 0 2px 2px rgba(255, 255, 255, 0.16);
+      display: inline-block;
+    }
+
+    .game-screen {
+      width: 915px;
+      height: 412px;
+      border-radius: 24px;
+      overflow: hidden;
+      position: relative;
+      background: #172738;
+      border: 2px solid #09111b;
+      user-select: none;
+    }
+
+    /* Workshop Steel Background matching Dash Game UI */
+    .workshop-bg {
+      background:
+        radial-gradient(ellipse 320px 180px at 8% 92%, rgba(236, 122, 28, 0.34), transparent 72%),
+        radial-gradient(ellipse 340px 180px at 94% 88%, rgba(236, 122, 28, 0.36), transparent 72%),
+        radial-gradient(ellipse 380px 260px at 36% 52%, rgba(36, 224, 228, 0.16), transparent 70%),
+        linear-gradient(180deg, #1b2f44 0%, #1d3247 56%, #132232 100%);
+    }
+
+    /* Subtle Workshop Wall Paneling & Vents */
+    .wall-pattern {
+      background-image:
+        linear-gradient(90deg, rgba(8, 17, 29, 0.35) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 114px 100%, 100% 52px;
+    }
+
+    /* Beveled Teal-Steel Container Panel */
+    .steel-panel {
+      background: linear-gradient(180deg, #215773 0%, #19445b 55%, #133649 100%);
+      border: 2px solid #09131f;
+      box-shadow:
+        inset 0 2px 0 rgba(103, 212, 232, 0.28),
+        inset 0 -3px 0 rgba(7, 16, 28, 0.7),
+        0 10px 24px rgba(4, 10, 18, 0.6);
+      position: relative;
+    }
+    .steel-panel::before,
+    .steel-panel::after {
+      content: '';
+      position: absolute;
+      top: 16%;
+      bottom: 16%;
+      width: 4px;
+      background: linear-gradient(180deg, #f59a16, #c95616);
+      border: 1px solid #09131f;
+      border-radius: 2px;
+    }
+    .steel-panel::before { left: -4px; }
+    .steel-panel::after { right: -4px; }
+
+    /* Top Header Cap on Panels */
+    .panel-cap {
+      background: linear-gradient(180deg, #14273d 0%, #0d1a2a 100%);
+      border: 2px solid #08111c;
+      border-bottom-color: #27c8d9;
+      box-shadow: inset 0 1px 0 rgba(103, 212, 232, 0.28), 0 4px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Chunky Glossy Amber 3D Game Button */
+    .btn-amber {
+      background: linear-gradient(180deg, #ffd447 0%, #f79d16 52%, #dc7709 100%);
+      border: 2px solid #09131f;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 248, 198, 0.78),
+        0 3px 0 #8a4005,
+        0 6px 12px rgba(0, 0, 0, 0.45);
+      color: #ffffff;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .btn-amber:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .btn-amber:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,248,198,0.6), 0 1px 0 #8a4005; }
+
+    /* Chunky Glossy Crimson 3D Game Button */
+    .btn-crimson {
+      background: linear-gradient(180deg, #f46354 0%, #d83730 55%, #b1221e 100%);
+      border: 2px solid #09131f;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 185, 175, 0.52),
+        0 3px 0 #661210,
+        0 6px 12px rgba(0, 0, 0, 0.45);
+      color: #ffffff;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .btn-crimson:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-crimson:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,185,175,0.4), 0 1px 0 #661210; }
+
+    /* Chunky Steel-Blue Button */
+    .btn-steel {
+      background: linear-gradient(180deg, #356994 0%, #244b6d 55%, #17344f 100%);
+      border: 2px solid #09131f;
+      box-shadow:
+        inset 0 2px 0 rgba(125, 211, 252, 0.4),
+        0 3px 0 #0d1f33,
+        0 5px 10px rgba(0, 0, 0, 0.4);
+      color: #ffffff;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .btn-steel:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-steel:active { transform: translateY(2px); }
+
+    /* Bottom Dock Square Tab */
+    .dock-tab {
+      background: linear-gradient(180deg, #254b82 0%, #17335c 58%, #102442 100%);
+      border: 2px solid #08111e;
+      box-shadow: inset 0 2px 0 rgba(96, 165, 250, 0.4), 0 3px 0 #091424;
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+    .dock-tab:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    .dock-tab.active {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 52%, #d97706 100%);
+      border-color: #08111e;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 224, 0.85), 0 0 16px rgba(245, 158, 11, 0.55), 0 3px 0 #78350f;
+    }
+
+    /* Orange-Red Card Top Gradient (Dash Game Shop/Weapons Carousel) */
+    .card-hero-warm {
+      background: radial-gradient(circle at 50% 48%, #fbbf24 0%, #ea580c 52%, #991b1b 100%);
+      border-bottom: 2px solid #09131f;
+    }
+
+    /* Recessed Dark Slot Box */
+    .slot-recessed {
+      background: linear-gradient(180deg, #1b435c 0%, #245775 100%);
+      border: 2px solid #0c1f30;
+      box-shadow: inset 0 2px 6px rgba(4, 10, 18, 0.65), 0 1px 0 rgba(103, 212, 232, 0.25);
+    }
+
+    /* Cyan Volumetric Hologram Light Beam */
+    .holo-beam {
+      background: linear-gradient(180deg,
+        rgba(38, 247, 240, 0.0) 0%,
+        rgba(38, 247, 240, 0.18) 38%,
+        rgba(43, 245, 237, 0.52) 85%,
+        rgba(155, 255, 252, 0.82) 100%);
+      clip-path: polygon(8% 0%, 92% 0%, 100% 100%, 0% 100%);
+    }
+
+    /* Segmented Stat Bar */
+    .seg-bar {
+      background: repeating-linear-gradient(
+        90deg,
+        #38ef7d 0px,
+        #38ef7d 12px,
+        #0b1929 12px,
+        #0b1929 15px
+      );
+    }
+
+    @media (max-width: 980px) {
+      .scale-stage { overflow-x: auto; padding-bottom: 8px; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background,#0c1420)] text-[var(--foreground,#f8fafc)] antialiased">
+  <div class="max-w-[1120px] mx-auto px-4 py-4 space-y-4">
+
+    <!-- Studio Top Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border,#243449)]">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="px-2.5 py-0.5 rounded bg-[#f59a16] text-[#09131f] font-game font-bold text-xs uppercase tracking-wider">
+            DASH GAME UI KIT STYLE
+          </span>
+          <span class="px-2.5 py-0.5 rounded bg-[var(--card,#131e2e)] border border-[var(--border,#243449)] text-xs text-[var(--muted-foreground,#94a3b8)]">
+            MarbleCraft AR · 915×412 Landscape · Tactile Sci-Fi Arcade
+          </span>
+        </div>
+        <h1 class="font-game text-xl font-bold tracking-wide uppercase">
+          MarbleCraft AR — Faithful Arcade Game UI System
+        </h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button onclick="toggleSafeArea()" class="px-3 py-1.5 rounded-lg bg-[var(--card,#131e2e)] border border-[var(--border,#243449)] hover:border-[#27c8d9] cursor-pointer">
+          Safe-Area Notch: <strong id="lbl-safe">OFF</strong>
+        </button>
+        <button onclick="toggleARBackdrop()" class="px-3 py-1.5 rounded-lg bg-[var(--card,#131e2e)] border border-[var(--border,#243449)] hover:border-[#f59a16] cursor-pointer">
+          Stage: <strong id="lbl-stage">Workshop / AR</strong>
+        </button>
+      </div>
+    </header>
+
+    <!-- Screen Switcher matching all screens in the Reference Image + MarbleCraft Modes -->
+    <nav id="screen-tabs" class="flex flex-wrap items-center gap-1.5 pb-1"></nav>
+
+    <!-- Landscape Phone Stage -->
+    <section class="bg-[var(--card,#131e2e)] border border-[var(--border,#243449)] rounded-2xl p-3 sm:p-4 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground,#94a3b8)]">
+        <div class="flex items-center gap-2">
+          <span id="screen-badge" class="font-game font-bold px-2 py-0.5 rounded bg-[#14253b] text-[#27c8d9] border border-[#27c8d9]/40">01 · MAIN MENU</span>
+          <span id="screen-subtitle">Matches reference Screen 3: Left badge stack, Cyan Pedestal, Right 3-button Teal Panel</span>
+        </div>
+        <div id="context-controls" class="flex items-center gap-1.5"></div>
+      </div>
+
+      <div class="scale-stage flex justify-center">
+        <div class="phone-bezel">
+          <div class="game-screen workshop-bg" id="game-viewport">
+            <!-- Subtle industrial workshop wall & optional AR table overlay -->
+            <div class="absolute inset-0 wall-pattern pointer-events-none"></div>
+            <img id="ar-table-img" src="./assets/ar_table.png" alt="" onerror="this.style.display='none'"
+                 class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 pointer-events-none" />
+            <div id="ar-scrim" class="absolute inset-0 bg-[#0b1929]/35 opacity-0 transition-opacity duration-300 pointer-events-none"></div>
+
+            <!-- Background Locker / Grate Details (from reference workshop background) -->
+            <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-45" viewBox="0 0 915 412">
+              <!-- Center-left recessed bay frame -->
+              <rect x="135" y="135" width="230" height="145" rx="6" fill="#0d1b2a" fill-opacity="0.55" stroke="#2c4e6b" stroke-width="2"/>
+              <circle cx="145" cy="145" r="2.5" fill="#4f7c9e"/><circle cx="355" cy="145" r="2.5" fill="#4f7c9e"/>
+              <circle cx="145" cy="270" r="2.5" fill="#4f7c9e"/><circle cx="355" cy="270" r="2.5" fill="#4f7c9e"/>
+              <!-- Right side vent grate -->
+              <rect x="782" y="160" width="96" height="82" rx="4" fill="#0b1724" fill-opacity="0.65" stroke="#294863" stroke-width="1.5"/>
+              <line x1="794" y1="176" x2="866" y2="176" stroke="#24425c" stroke-width="4" stroke-linecap="round"/>
+              <line x1="794" y1="192" x2="866" y2="192" stroke="#24425c" stroke-width="4" stroke-linecap="round"/>
+              <line x1="794" y1="208" x2="866" y2="208" stroke="#24425c" stroke-width="4" stroke-linecap="round"/>
+              <line x1="794" y1="224" x2="866" y2="224" stroke="#24425c" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+
+            <!-- TOP STEPPED METALLIC HUD RAIL (Exact Reference Silhouette) -->
+            <div class="absolute top-0 left-0 right-0 h-[52px] z-30 pointer-events-none">
+              <svg class="w-full h-full" viewBox="0 0 915 52" preserveAspectRatio="none">
+                <path d="M0,0 L915,0 L915,38 L525,38 L495,50 L220,50 L195,44 L0,44 Z" fill="#102136"/>
+                <path d="M0,44 L195,44 L220,50 L495,50 L525,38 L915,38" fill="none" stroke="#27c8d9" stroke-width="2"/>
+                <path d="M555,44 L645,44" fill="none" stroke="#27c8d9" stroke-width="2.5" opacity="0.7"/>
+              </svg>
+            </div>
+
+            <!-- Top Rail Interactive Widgets -->
+            <div class="absolute top-1.5 left-[28px] right-[22px] h-9 z-30 flex items-center justify-between text-white">
+              <!-- 3 Resource Counters + [+] buttons (exact reference layout) -->
+              <div class="flex items-center gap-3">
+                <!-- KP Budget Counter -->
+                <div class="relative flex items-center h-7 pl-7 pr-6 rounded-md bg-[#091524] border border-[#285073] shadow-inner">
+                  <div class="absolute -left-2 w-7 h-7 flex items-center justify-center">
+                    <svg width="24" height="24" viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#2E7DFF" stroke="#08121d" stroke-width="1.8"/><text x="12" y="15" text-anchor="middle" fill="#fff" font-size="9" font-weight="900">KP</text></svg>
+                  </div>
+                  <span id="top-kp-val" class="font-num font-bold text-sm txt-shadow">100</span>
+                  <button onclick="addBonusKP()" class="btn-amber absolute -right-2 w-6 h-6 rounded flex items-center justify-center font-bold text-sm leading-none cursor-pointer">+</button>
+                </div>
+                <!-- Cup Gems / Score -->
+                <div class="relative flex items-center h-7 pl-7 pr-6 rounded-md bg-[#091524] border border-[#285073] shadow-inner">
+                  <div class="absolute -left-2 w-7 h-7 flex items-center justify-center">
+                    <svg width="22" height="22" viewBox="0 0 24 24"><polygon points="12,2 22,10 12,22 2,10" fill="#ec4899" stroke="#08121d" stroke-width="1.8"/><polygon points="12,4 18,10 12,18 6,10" fill="#f9a8d4" opacity="0.6"/></svg>
+                  </div>
+                  <span id="top-gems-val" class="font-num font-bold text-sm txt-shadow">55</span>
+                  <button onclick="setScreen('shop')" class="btn-amber absolute -right-2 w-6 h-6 rounded flex items-center justify-center font-bold text-sm leading-none cursor-pointer">+</button>
+                </div>
+                <!-- Coins / Pieces Placed -->
+                <div class="relative flex items-center h-7 pl-7 pr-6 rounded-md bg-[#091524] border border-[#285073] shadow-inner">
+                  <div class="absolute -left-2 w-7 h-7 flex items-center justify-center">
+                    <svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#fbbf24" stroke="#08121d" stroke-width="1.8"/><circle cx="12" cy="12" r="6" fill="#d97706"/><text x="12" y="15" text-anchor="middle" fill="#fef08a" font-size="9" font-weight="900">★</text></svg>
+                  </div>
+                  <span id="top-coins-val" class="font-num font-bold text-sm txt-shadow">190</span>
+                  <button onclick="setScreen('shop')" class="btn-amber absolute -right-2 w-6 h-6 rounded flex items-center justify-center font-bold text-sm leading-none cursor-pointer">+</button>
+                </div>
+              </div>
+
+              <!-- Center Phase / Room Tag -->
+              <div id="top-center-status" class="px-3 py-0.5 rounded bg-[#0a1624] border border-[#27c8d9]/50 text-[11px] font-game font-bold text-[#27c8d9] tracking-wider">
+                ROOM K7M4P2 · 50HZ READY
+              </div>
+
+              <!-- Far Right Amber Square Settings/Menu Button -->
+              <button onclick="setScreen('menu')" title="Main Menu / Settings"
+                      class="btn-amber w-9 h-8 rounded-lg flex items-center justify-center cursor-pointer">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="M4 7h16M4 12h16M4 17h16" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- MAIN SCREEN BODY -->
+            <div id="screen-body" class="absolute inset-x-0 top-[46px] bottom-[58px] z-20 px-6 flex items-center justify-center"></div>
+
+            <!-- BOTTOM STEPPED NAV DOCK (Exact Reference Layout: 1 Isolated Left + 4 Right Tabs) -->
+            <div class="absolute bottom-0 left-0 right-0 h-[56px] z-30 pointer-events-none">
+              <svg class="w-full h-full" viewBox="0 0 915 56" preserveAspectRatio="none">
+                <path d="M0,56 L915,56 L915,10 L470,10 L445,20 L215,20 L190,10 L0,10 Z" fill="#102136"/>
+                <path d="M0,10 L190,10 L215,20 L445,20 L470,10 L915,10" fill="none" stroke="#27c8d9" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <div class="absolute bottom-1.5 left-[34px] right-[28px] z-30 flex items-end justify-between text-white">
+              <!-- Far-left Isolated Dock Slot (Shop / Presets / MR1-) -->
+              <button onclick="setScreen('shop')" class="dock-tab w-[68px] h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer" id="dock-shop">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <path d="M4 8l2-4h12l2 4v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z" fill="#f59a16" stroke="#08121d" stroke-width="1.8"/>
+                  <path d="M3 8h18" stroke="#08121d" stroke-width="2"/>
+                  <rect x="9" y="12" width="6" height="4" rx="1" fill="#fde047"/>
+                </svg>
+                <span class="font-game text-[10px] font-bold uppercase tracking-wider txt-shadow">MR1 SHOP</span>
+              </button>
+
+              <!-- Right 4 Navigation Tabs (Exact 4-socket spacing) -->
+              <div class="flex items-end gap-5">
+                <button onclick="setScreen('menu')" id="dock-menu" class="dock-tab w-[72px] h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-9z" fill="#5eead4" stroke="#08121d" stroke-width="1.6"/>
+                  </svg>
+                  <span class="font-game text-[10px] font-bold uppercase tracking-wider txt-shadow">MENU</span>
+                </button>
+                <button onclick="setScreen('slots')" id="dock-slots" class="dock-tab w-[72px] h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <circle cx="8" cy="14" r="4.5" fill="#2E7DFF" stroke="#08121d" stroke-width="1.6"/>
+                    <circle cx="16" cy="10" r="4.5" fill="#E8453C" stroke="#08121d" stroke-width="1.6"/>
+                  </svg>
+                  <span class="font-game text-[10px] font-bold uppercase tracking-wider txt-shadow">LOBBY</span>
+                </button>
+                <button onclick="setScreen('carousel')" id="dock-carousel" class="dock-tab w-[72px] h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 16l6-9 5 4 5-6" stroke="#fde047" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="15" cy="11" r="3" fill="#22d3ee" stroke="#08121d" stroke-width="1.5"/>
+                  </svg>
+                  <span class="font-game text-[10px] font-bold uppercase tracking-wider txt-shadow">PIECES</span>
+                </button>
+                <button onclick="setScreen('inventory')" id="dock-inventory" class="dock-tab w-[72px] h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <rect x="4" y="4" width="7" height="7" rx="1.5" fill="#60a5fa" stroke="#08121d" stroke-width="1.5"/>
+                    <rect x="13" y="4" width="7" height="7" rx="1.5" fill="#f59a16" stroke="#08121d" stroke-width="1.5"/>
+                    <rect x="4" y="13" width="7" height="7" rx="1.5" fill="#2ee59d" stroke="#08121d" stroke-width="1.5"/>
+                    <rect x="13" y="13" width="7" height="7" rx="1.5" fill="#e8453c" stroke="#08121d" stroke-width="1.5"/>
+                  </svg>
+                  <span class="font-game text-[10px] font-bold uppercase tracking-wider txt-shadow">BUILD</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Toast Notification -->
+            <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-lg bg-[#091524] border-2 border-[#f59a16] text-[#ffd23f] font-game font-bold text-xs tracking-wide shadow-xl"></div>
+
+            <!-- Safe-Area Overlay -->
+            <div id="safe-overlay" class="hidden pointer-events-none absolute inset-0 z-50">
+              <div class="absolute inset-y-0 left-0 w-[30px] bg-red-500/20 border-r border-dashed border-red-400 flex items-center justify-center">
+                <div class="w-3.5 h-3.5 rounded-full bg-black border border-red-400"></div>
+              </div>
+              <div class="absolute inset-y-0 right-0 w-[22px] bg-red-500/15 border-l border-dashed border-red-400"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Extracted UI Kit Asset Board (Exact Reference Bottom Sheet!) -->
+    <section class="bg-[var(--card,#131e2e)] border border-[var(--border,#243449)] rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-game text-base font-bold uppercase tracking-wide">Extracted Dash Game UI Kit Components (Applied to MarbleCraft AR)</h2>
+          <p class="text-xs text-[var(--muted-foreground,#94a3b8)]">Every panel, rivet, stepped rail, cyan hologram pedestal, button bevel, and card matches your reference sheet.</p>
+        </div>
+        <button onclick="copyUSS()" class="btn-amber px-3 py-1.5 rounded-lg text-xs font-game font-bold uppercase cursor-pointer">Copy Unity .USS Tokens</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-[#1b2f44] border border-[#08121d] flex flex-col items-center gap-2">
+          <span class="text-[11px] font-semibold text-[#94a3b8]">3D Action Buttons</span>
+          <div class="flex gap-2">
+            <span class="btn-amber px-3 py-1 rounded font-game font-bold text-xs">PLAY</span>
+            <span class="btn-crimson px-3 py-1 rounded font-game font-bold text-xs">DUEL</span>
+            <span class="btn-steel px-3 py-1 rounded font-game font-bold text-xs">INFO</span>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-[#1b2f44] border border-[#08121d] flex flex-col items-center gap-2">
+          <span class="text-[11px] font-semibold text-[#94a3b8]">Teal Panel + Orange Brackets</span>
+          <div class="steel-panel w-32 h-11 rounded-md flex items-center justify-center font-game text-xs font-bold text-white">BEVEL PANEL</div>
+        </div>
+        <div class="p-3 rounded-xl bg-[#1b2f44] border border-[#08121d] flex flex-col items-center gap-2">
+          <span class="text-[11px] font-semibold text-[#94a3b8]">Segmented Health / KP Bar</span>
+          <div class="w-36 h-4 p-0.5 rounded bg-[#0b1929] border border-[#27c8d9]/50"><div class="h-full w-4/5 seg-bar rounded-sm"></div></div>
+        </div>
+        <div class="p-3 rounded-xl bg-[#1b2f44] border border-[#08121d] flex flex-col items-center gap-2">
+          <span class="text-[11px] font-semibold text-[#94a3b8]">Warm Hero Card Header</span>
+          <div class="w-28 h-11 rounded border-2 border-[#09131f] card-hero-warm flex items-center justify-center font-game font-bold text-white txt-shadow">LOOP 360</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const PIECES = [
+      { id: 'ramp_gentle', name: 'GENTLE RAMP', cat: 'STRUCT', kp: 5, spd: 65, drop: 30, foot: '1×1×1', lv: 'LV.1', role: '26.5° acrylic slope builds clean baseline roll speed.' },
+      { id: 'ramp_steep', name: 'STEEP DROP', cat: 'STRUCT', kp: 8, spd: 88, drop: 80, foot: '1×2×1', lv: 'LV.2', role: 'Steep drop chute converts height into loop speed.' },
+      { id: 'turn_banked_90', name: 'BANKED TURN', cat: 'STRUCT', kp: 6, spd: 72, drop: 40, foot: '1×1×1', lv: 'LV.2', role: 'Outer banked wall keeps fast marbles on track.' },
+      { id: 'bridge_flat_2', name: 'FLAT BRIDGE', cat: 'STRUCT', kp: 8, spd: 60, drop: 15, foot: '2×1×1', lv: 'LV.3', role: '2-cell elevated span crosses over rival lanes.' },
+      { id: 'riser_pillar', name: 'OAK RISER', cat: 'STRUCT', kp: 3, spd: 20, drop: 90, foot: '1×1×1', lv: 'LV.1', role: 'Warm oak structural support column.' },
+      { id: 'booster_em', name: 'BOOSTER EM', cat: 'KINETIC', kp: 18, spd: 98, drop: 45, foot: '1×1×1', lv: 'LV.5', role: '+8.0 sim m/s magnetic impulse (0.5s cooldown).' },
+      { id: 'loop_360', name: 'LOOP 360', cat: 'KINETIC', kp: 22, spd: 95, drop: 70, foot: '2×3×1', lv: 'LV.6', role: 'Vertical loop (R=1.0). Needs >= 7.5 u/s entry.' },
+      { id: 'jump_spring', name: 'JUMP SPRING', cat: 'KINETIC', kp: 14, spd: 84, drop: 60, foot: '1×1×1', lv: 'LV.4', role: '35° upward kick clears 2–3 cell gaps.' },
+      { id: 'funnel_spiral', name: 'SPIRAL FUNNEL', cat: 'KINETIC', kp: 20, spd: 76, drop: 85, foot: '2×2×2', lv: 'LV.5', role: 'Wide basin catches wild marbles onto lower tracks.' },
+      { id: 'splitter_flipflop', name: 'FLIP-FLOP', cat: 'TACTIC', kp: 16, spd: 68, drop: 55, foot: '2×1×1', lv: 'LV.4', role: 'Toggles Left/Right after every marble passes!' },
+      { id: 'bumper_peg', name: 'BUMPER PEG', cat: 'TACTIC', kp: 10, spd: 80, drop: 35, foot: '1×1×1', lv: 'LV.3', role: '0.88 restitution rubber pin deflects marbles.' },
+      { id: 'gel_slow', name: 'VISCOUS GEL', cat: 'TACTIC', kp: 12, spd: 25, drop: 50, foot: '1×1×1', lv: 'LV.3', role: '0.80 friction strip drains 45% kinetic speed.' },
+      { id: 'checkpoint_gate', name: 'CHECKPOINT', cat: 'UTIL', kp: 10, spd: 58, drop: 60, foot: '1×1×1', lv: 'LV.2', role: 'Respawn anchor + 1.5 u/s first-pass surge.' },
+      { id: 'portal_pair', name: 'PORTAL PAIR', cat: 'UTIL', kp: 30, spd: 92, drop: 95, foot: '1×1×1 ×2', lv: 'MAX 1', role: 'Linked A/B warp preserves exit velocity.' }
+    ];
+
+    const NAV_SCREENS = [
+      { id: 'menu', label: '01 · Main Menu (Ref 3)', sub: 'Left Badge Stack + Cyan Pedestal + Right 3-Button Panel' },
+      { id: 'slots', label: '02 · 3-Pedestal Lobby (Ref 2)', sub: '3 Side-by-Side Cyan Pedestals · PlaneTap AR · P1 & P2 Slots' },
+      { id: 'carousel', label: '03 · 5-Card Pieces (Ref 5A)', sub: '5-Column Orange-Red Cards · Segmented Bars · Amber Buy/Select' },
+      { id: 'workbench', label: '04 · Piece Workbench (Ref 1)', sub: 'Hologram Pedestal + Right Spec Card + 3 Slots + Stat Grid' },
+      { id: 'inventory', label: '05 · 4×3 Build Grid (Ref 4)', sub: '2 Equipped Slots + Pedestal + 4×3 Grid of All 14 Track Pieces' },
+      { id: 'arplay', label: '06 · Live AR Build & Race', sub: 'Dash-Game Stepped Rails Applied to AR Table Build & 50Hz Race' },
+      { id: 'shop', label: '07 · MR1- & Bundles (Ref 5B)', sub: '5 Dark-Teal Spotlight Cards: Tutorial, MR1- Code, QR, +50 KP, Puzzles' },
+      { id: 'result', label: '08 · Victory & Best-of-3', sub: 'Dash-Game Stepped Result Card + Split Times + Rematch / +50 KP' }
+    ];
+
+    const state = {
+      screen: 'menu',
+      safeArea: false,
+      arBackdrop: false,
+      kp: 100,
+      coins: 190,
+      gems: 55,
+      selectedIdx: 6, // Loop 360
+      carouselPage: 0, // 0, 1, 2
+      subTab: 'PLANE TAP',
+      arMode: 'build', // build | race
+      layerY: 3,
+      rotDeg: 90,
+      placedCount: 4,
+      peekActive: false,
+      racePlaying: true,
+      p1Prog: 0.45,
+      p2Prog: 0.34,
+      raceSec: 18.42
+    };
+
+    function pieceArtSvg(id, size = 48) {
+      const arts = {
+        ramp_gentle: `<path d="M8 20L52 38v8H8V20z" fill="#38bdf8" stroke="#08121d" stroke-width="2.5"/><path d="M12 21l38 16" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/><circle cx="22" cy="19" r="5" fill="#fbbf24" stroke="#08121d" stroke-width="2"/>`,
+        ramp_steep: `<path d="M10 10L50 48v4H10V10z" fill="#2e7dff" stroke="#08121d" stroke-width="2.5"/><path d="M16 11l32 32" stroke="#2ee59d" stroke-width="3.5" stroke-linecap="round"/>`,
+        turn_banked_90: `<path d="M10 50C10 26 26 10 50 10v13c-14 0-27 13-27 27H10z" fill="#38bdf8" stroke="#08121d" stroke-width="2.5"/>`,
+        bridge_flat_2: `<rect x="6" y="20" width="48" height="11" rx="3" fill="#22d3ee" stroke="#08121d" stroke-width="2.5"/><rect x="12" y="31" width="8" height="20" fill="#c48b54" stroke="#08121d" stroke-width="2"/><rect x="40" y="31" width="8" height="20" fill="#c48b54" stroke="#08121d" stroke-width="2"/>`,
+        riser_pillar: `<rect x="21" y="10" width="18" height="40" rx="2" fill="#c48b54" stroke="#08121d" stroke-width="2.5"/><rect x="15" y="8" width="30" height="6" rx="2" fill="#e2e8f0" stroke="#08121d" stroke-width="2"/><rect x="15" y="46" width="30" height="6" rx="2" fill="#e2e8f0" stroke="#08121d" stroke-width="2"/>`,
+        booster_em: `<rect x="6" y="28" width="48" height="14" rx="4" fill="#94a3b8" stroke="#08121d" stroke-width="2.5"/><path d="M14 17l7 5-7 5M26 17l7 5-7 5M38 17l7 5-7 5" stroke="#2bf5ed" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+        loop_360: `<circle cx="30" cy="27" r="16" fill="none" stroke="#2e7dff" stroke-width="7"/><circle cx="30" cy="27" r="16" fill="none" stroke="#bae6fd" stroke-width="2"/><path d="M6 44h48" stroke="#08121d" stroke-width="5" stroke-linecap="round"/><path d="M6 44h48" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>`,
+        jump_spring: `<path d="M8 42h18l20-16" stroke="#f59a16" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 42h18l20-16" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><polygon points="48,12 52,24 39,20" fill="#2ee59d" stroke="#08121d" stroke-width="2"/>`,
+        funnel_spiral: `<path d="M8 12h44L36 33v16H24V33L8 12z" fill="#38bdf8" stroke="#08121d" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="30" cy="14" rx="18" ry="4" fill="#bae6fd" opacity="0.6"/>`,
+        splitter_flipflop: `<path d="M30 8v18L14 48M30 26l16 22" stroke="#e8453c" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="26" r="7" fill="#fbbf24" stroke="#08121d" stroke-width="2.5"/>`,
+        bumper_peg: `<circle cx="30" cy="30" r="17" fill="#e8453c" stroke="#08121d" stroke-width="2.5"/><circle cx="30" cy="30" r="9" fill="#fde047" stroke="#08121d" stroke-width="2"/>`,
+        gel_slow: `<path d="M6 34c7-7 13 6 20 0s13 6 20 0 8 4 8 4v11H6V34z" fill="#f59e0b" stroke="#08121d" stroke-width="2.5" stroke-linejoin="round"/>`,
+        checkpoint_gate: `<path d="M15 50V10h26l-6 8 6 8H15" fill="#2ee59d" fill-opacity="0.35" stroke="#2ee59d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+        portal_pair: `<ellipse cx="20" cy="30" rx="9" ry="16" fill="#2e7dff" fill-opacity="0.35" stroke="#38bdf8" stroke-width="3.5"/><ellipse cx="40" cy="30" rx="9" ry="16" fill="#2bf5ed" fill-opacity="0.35" stroke="#2ee59d" stroke-width="3.5"/>`
+      };
+      return `<svg width="${size}" height="${size}" viewBox="0 0 60 60" fill="none">${arts[id] || ''}</svg>`;
+    }
+
+    function arrowSvg(dir) {
+      return dir === 'left'
+        ? `<svg width="16" height="18" viewBox="0 0 16 18"><polygon points="13,2 2,9 13,16" fill="#fff" stroke="#08121d" stroke-width="1.5" stroke-linejoin="round"/></svg>`
+        : `<svg width="16" height="18" viewBox="0 0 16 18"><polygon points="3,2 14,9 3,16" fill="#fff" stroke="#08121d" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+    }
+
+    /* Signature Dash Game Cyan Volumetric Hologram Pedestal */
+    function hologramPedestal(contentHtml, labelText = 'LV.12', btnType = 'rot', width = 166) {
+      const btnIcon = btnType === 'edit' ? '✎' : btnType === 'plus' ? '+' : '↻';
+      return `
+        <div class="relative flex flex-col items-center select-none" style="width:${width}px;">
+          <!-- Light Cone -->
+          <div class="holo-beam w-[112px] h-[146px] flex items-center justify-center relative">
+            <div class="animate-pulse drop-shadow-[0_0_12px_rgba(43,245,237,0.8)]">${contentHtml}</div>
+          </div>
+          <!-- Beveled Mechanical Pedestal Platform -->
+          <div class="relative w-[132px] h-[34px] -mt-2">
+            <svg viewBox="0 0 132 38" class="w-full h-full overflow-visible">
+              <!-- Thruster underglows -->
+              <ellipse cx="32" cy="35" rx="9" ry="4" fill="#2bf5ed" opacity="0.75"/>
+              <ellipse cx="66" cy="36" rx="11" ry="4" fill="#2bf5ed" opacity="0.85"/>
+              <ellipse cx="100" cy="35" rx="9" ry="4" fill="#2bf5ed" opacity="0.75"/>
+              <!-- Platform body -->
+              <polygon points="10,4 122,4 130,14 120,30 12,30 2,14" fill="#243346" stroke="#08121d" stroke-width="2.2"/>
+              <polygon points="14,5 118,5 125,13 7,13" fill="#8fa3bd"/>
+              <rect x="20" y="7" width="92" height="5" rx="2" fill="#2bf5ed"/>
+              <!-- Digital Front Screen -->
+              <rect x="29" y="16" width="74" height="11" rx="2" fill="#091524" stroke="#27c8d9" stroke-width="1"/>
+              <text x="66" y="24" text-anchor="middle" fill="#2bf5ed" font-size="7.5" font-weight="800" font-family="monospace">${labelText}</text>
+              <!-- Orange Side Rivets -->
+              <rect x="14" y="17" width="10" height="8" rx="1.5" fill="#e37424" stroke="#08121d" stroke-width="1.2"/>
+            </svg>
+            <button onclick="rotateOrCycle()" class="btn-amber absolute -right-1 bottom-0.5 w-6 h-6 rounded flex items-center justify-center text-[11px] font-bold cursor-pointer">${btnIcon}</button>
+          </div>
+        </div>`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.replace('opacity-0', 'opacity-100');
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => el.classList.replace('opacity-100', 'opacity-0'), 2000);
+    }
+
+    function toggleSafeArea() {
+      state.safeArea = !state.safeArea;
+      document.getElementById('lbl-safe').textContent = state.safeArea ? 'ON' : 'OFF';
+      document.getElementById('safe-overlay').classList.toggle('hidden', !state.safeArea);
+    }
+
+    function toggleARBackdrop() {
+      state.arBackdrop = !state.arBackdrop;
+      document.getElementById('lbl-stage').textContent = state.arBackdrop ? 'AR Camera Table' : 'Workshop / AR';
+      updateStageVisual();
+    }
+
+    function updateStageVisual() {
+      const showAR = state.arBackdrop || state.screen === 'arplay';
+      document.getElementById('ar-table-img').style.opacity = showAR ? '0.92' : '0';
+      document.getElementById('ar-scrim').style.opacity = showAR ? '1' : '0';
+    }
+
+    function addBonusKP() {
+      state.kp += 50;
+      document.getElementById('top-kp-val').textContent = state.kp;
+      showToast('+50 KP UPGRADE BUDGET ADDED!');
+      renderScreen();
+    }
+
+    function rotateOrCycle() {
+      if (state.screen === 'arplay') {
+        state.rotDeg = (state.rotDeg + 90) % 360;
+        showToast(`ROTATED TO ${state.rotDeg}° (AUTO-SNAP ON)`);
+      } else {
+        state.selectedIdx = (state.selectedIdx + 1) % PIECES.length;
+        showToast(`PREVIEW: ${PIECES[state.selectedIdx].name}`);
+      }
+      renderScreen();
+    }
+
+    function setScreen(id) {
+      state.screen = id;
+      renderNav();
+      updateDockHighlight();
+      updateStageVisual();
+      renderScreen();
+    }
+
+    function renderNav() {
+      const nav = document.getElementById('screen-tabs');
+      nav.innerHTML = NAV_SCREENS.map(s => `
+        <button onclick="setScreen('${s.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
+          s.id === state.screen ? 'bg-[#f59a16] text-[#09131f] font-bold shadow' : 'bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-white'
+        }">${s.label}</button>
+      `).join('');
+      const cur = NAV_SCREENS.find(s => s.id === state.screen);
+      document.getElementById('screen-badge').textContent = cur.label.toUpperCase();
+      document.getElementById('screen-subtitle').textContent = cur.sub;
+    }
+
+    function updateDockHighlight() {
+      const map = { menu: 'dock-menu', slots: 'dock-slots', carousel: 'dock-carousel', workbench: 'dock-carousel', inventory: 'dock-inventory', arplay: 'dock-inventory', shop: 'dock-shop', result: 'dock-menu' };
+      ['dock-shop', 'dock-menu', 'dock-slots', 'dock-carousel', 'dock-inventory'].forEach(id => {
+        document.getElementById(id).classList.toggle('active', map[state.screen] === id);
+      });
+    }
+
+    function renderScreen() {
+      document.getElementById('top-kp-val').textContent = state.kp;
+      document.getElementById('top-gems-val').textContent = state.gems;
+      document.getElementById('top-coins-val').textContent = state.coins;
+      const body = document.getElementById('screen-body');
+      const ctx = document.getElementById('context-controls');
+      ctx.innerHTML = '';
+
+      if (state.screen === 'menu') renderMenu(body);
+      else if (state.screen === 'slots') renderSlots(body);
+      else if (state.screen === 'carousel') renderCarousel(body);
+      else if (state.screen === 'workbench') renderWorkbench(body);
+      else if (state.screen === 'inventory') renderInventory(body);
+      else if (state.screen === 'arplay') renderARPlay(body, ctx);
+      else if (state.screen === 'shop') renderShop(body);
+      else if (state.screen === 'result') renderResult(body);
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 01: MAIN MENU (EXACT REFERENCE SCREEN 3!)
+    // -------------------------------------------------------------------------
+    function uiIconSvg(type, size = 18) {
+      const icons = {
+        book: `<rect x="4" y="3" width="16" height="18" rx="2" fill="#fef08a" stroke="#08121d" stroke-width="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#08121d" stroke-width="2" stroke-linecap="round"/>`,
+        trophy: `<path d="M7 4h10v6a5 5 0 0 1-10 0V4z" fill="#fde047" stroke="#08121d" stroke-width="2"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" stroke="#fde047" stroke-width="2"/><path d="M9 20h6M12 15v5" stroke="#08121d" stroke-width="2.2" stroke-linecap="round"/>`,
+        gift: `<rect x="4" y="9" width="16" height="11" rx="2" fill="#f59a16" stroke="#08121d" stroke-width="2"/><rect x="3" y="6" width="18" height="4" rx="1" fill="#fde047" stroke="#08121d" stroke-width="2"/><path d="M12 6v14" stroke="#ef4444" stroke-width="2.5"/>`,
+        bolt: `<polygon points="13,2 5,14 11,14 10,22 19,10 13,10" fill="#fde047" stroke="#08121d" stroke-width="1.8" stroke-linejoin="round"/>`,
+        drop: `<path d="M12 3v14M7 13l5 5 5-5" stroke="#bae6fd" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+        tv: `<rect x="6" y="14" width="48" height="34" rx="6" fill="#356994" stroke="#08121d" stroke-width="3"/><rect x="12" y="19" width="36" height="24" rx="3" fill="#0d233a" stroke="#08121d" stroke-width="2"/><polygon points="27,25 38,31 27,37" fill="#2bf5ed"/><path d="M22 14l-5-7M38 14l5-7" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>`,
+        crystal: `<polygon points="30,6 46,20 40,52 20,52 14,20" fill="#38bdf8" stroke="#08121d" stroke-width="3"/><polygon points="30,6 38,22 30,52 22,22" fill="#7dd3fc" opacity="0.8"/><polygon points="18,26 10,36 16,52 24,52" fill="#22d3ee" stroke="#08121d" stroke-width="2.2"/>`,
+        qrbox: `<rect x="10" y="10" width="40" height="40" rx="6" fill="#e2e8f0" stroke="#08121d" stroke-width="3"/><rect x="16" y="16" width="10" height="10" fill="#08121d"/><rect x="34" y="16" width="10" height="10" fill="#08121d"/><rect x="16" y="34" width="10" height="10" fill="#08121d"/><rect x="34" y="34" width="10" height="10" fill="#2e7dff"/>`,
+        barrel: `<ellipse cx="30" cy="34" rx="20" ry="18" fill="#1e40af" stroke="#08121d" stroke-width="3"/><ellipse cx="30" cy="20" rx="18" ry="8" fill="#0b1929" stroke="#08121d" stroke-width="2.5"/><circle cx="24" cy="19" r="5" fill="#38bdf8" stroke="#08121d" stroke-width="1.5"/><circle cx="34" cy="18" r="5" fill="#2bf5ed" stroke="#08121d" stroke-width="1.5"/><circle cx="29" cy="22" r="5" fill="#60a5fa" stroke="#08121d" stroke-width="1.5"/>`,
+        chest: `<rect x="8" y="24" width="44" height="26" rx="4" fill="#d97706" stroke="#08121d" stroke-width="3"/><path d="M8 24l6-12h32l6 12z" fill="#7c3aed" stroke="#08121d" stroke-width="3"/><circle cx="24" cy="24" r="5" fill="#7dd3fc" stroke="#08121d" stroke-width="1.5"/><circle cx="32" cy="22" r="6" fill="#2bf5ed" stroke="#08121d" stroke-width="1.5"/><circle cx="38" cy="25" r="4.5" fill="#38bdf8" stroke="#08121d" stroke-width="1.5"/><rect x="26" y="31" width="8" height="10" rx="2" fill="#fde047" stroke="#08121d" stroke-width="2"/>`
+      };
+      const vb = ['tv','crystal','qrbox','barrel','chest'].includes(type) ? '0 0 60 60' : '0 0 24 24';
+      return `<svg width="${size}" height="${size}" viewBox="${vb}" fill="none">${icons[type] || ''}</svg>`;
+    }
+
+    function renderMenu(body) {
+      const curPiece = PIECES[state.selectedIdx];
+      body.innerHTML = `
+        <div class="w-full h-full flex items-center justify-between px-2">
+          <!-- Left 3 Amber Badge Buttons with Red Notification Pips -->
+          <div class="flex flex-col gap-2.5">
+            ${[
+              ['GUIDE', 'book', true, "setScreen('shop')"],
+              ['CUP', 'trophy', false, "setScreen('result')"],
+              ['CODES', 'gift', false, "setScreen('shop')"]
+            ].map(([lbl, ic, pip, act]) => `
+              <button onclick="${act}" class="btn-amber relative w-12 h-11 rounded-lg flex flex-col items-center justify-center cursor-pointer">
+                ${pip ? `<span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#ef4444] border border-[#08121d] text-[9px] font-bold flex items-center justify-center">!</span>` : ''}
+                ${uiIconSvg(ic, 17)}
+                <span class="font-game text-[9px] font-bold mt-0.5 txt-shadow">${lbl}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Center-Left Hologram Pedestal -->
+          <div class="flex flex-col items-center">
+            ${hologramPedestal(pieceArtSvg(curPiece.id, 84), 'AR SCALE 0.05', '↻', 190)}
+          </div>
+
+          <!-- Right Beveled Teal Container with 3 Stacked Action Buttons -->
+          <div class="relative pt-3">
+            <div class="panel-cap mx-auto w-40 h-6 rounded-t-lg flex items-center justify-center -mb-1 relative z-10">
+              <span class="font-game font-bold text-xs text-[#2bf5ed] tracking-widest">MARBLECRAFT AR</span>
+            </div>
+            <div class="steel-panel w-[244px] p-4 rounded-xl flex flex-col gap-3">
+              <button onclick="setScreen('arplay')" class="btn-amber h-12 rounded-lg font-game font-bold text-lg uppercase tracking-wider txt-shadow cursor-pointer">
+                SHARED CHAOS
+              </button>
+              <button onclick="setScreen('slots')" class="btn-crimson relative h-11 rounded-lg font-game font-bold text-base uppercase tracking-wider txt-shadow cursor-pointer">
+                <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#ef4444] border-2 border-[#08121d] text-[10px] font-bold flex items-center justify-center">2P</span>
+                MULTIPLAYER LOBBY
+              </button>
+              <button onclick="setScreen('carousel')" class="btn-crimson h-11 rounded-lg font-game font-bold text-base uppercase tracking-wider txt-shadow cursor-pointer">
+                TRACK PIECES (14)
+              </button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 02: 3-PEDESTAL LOBBY & AR CALIBRATION (EXACT REFERENCE SCREEN 2!)
+    // -------------------------------------------------------------------------
+    function renderSlots(body) {
+      body.innerHTML = `
+        <div class="w-full h-full flex flex-col justify-between py-1">
+          <!-- Sub-Tabs directly under Top Rail -->
+          <div class="flex items-center gap-2 pl-2">
+            ${['PLANE TAP', 'MARKER CARD', 'VIRTUAL DESK'].map(t => `
+              <button onclick="state.subTab='${t}'; showToast('ORIGIN: ${t}'); renderScreen()"
+                      class="px-3 py-1 rounded-b-lg font-game text-[11px] font-bold tracking-wider border border-t-0 border-[#08121d] cursor-pointer ${
+                        state.subTab===t ? 'bg-[#1b4963] text-[#2bf5ed]' : 'bg-[#0f2236] text-[#64748b]'
+                      }">${t}</button>
+            `).join('')}
+          </div>
+
+          <!-- Left/Right Amber Arrows + 3 Side-by-Side Hologram Pedestals -->
+          <div class="flex items-center justify-between px-2">
+            <button onclick="showToast('Mode: Parallel Duel')" class="btn-amber w-9 h-11 rounded-lg flex items-center justify-center cursor-pointer">${arrowSvg('left')}</button>
+
+            <div class="flex items-end justify-center gap-7">
+              <!-- Pedestal 1: P1 Host Azure -->
+              <div class="flex flex-col items-center">
+                <div class="mb-1 px-2.5 py-0.5 rounded bg-[#0b1929] border border-[#2E7DFF] text-[10px] font-game font-bold text-[#60a5fa]">P1 HOST · AZURE HEX</div>
+                ${hologramPedestal(`<svg width="72" height="72" viewBox="0 0 60 60"><polygon points="30,6 52,18 52,42 30,54 8,42 8,18" fill="#2E7DFF" stroke="#fff" stroke-width="2.5"/><circle cx="30" cy="30" r="10" fill="#bae6fd"/></svg>`, 'READY ✓', '✎', 150)}
+              </div>
+
+              <!-- Pedestal 2: AR Table Calibration Center -->
+              <div class="flex flex-col items-center">
+                <div class="mb-1 px-2.5 py-0.5 rounded bg-[#0b1929] border border-[#27c8d9] text-[10px] font-game font-bold text-[#2bf5ed]">TABLE 0.80×0.50M</div>
+                ${hologramPedestal(`<svg width="76" height="76" viewBox="0 0 60 60"><polygon points="10,20 50,20 56,42 4,42" fill="#27c8d9" fill-opacity="0.3" stroke="#2bf5ed" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="30" cy="31" r="7" stroke="#fff" stroke-width="2"/><path d="M30 20v22M19 31h22" stroke="#fff" stroke-width="1.8"/></svg>`, '0.050x', '⚙', 150)}
+              </div>
+
+              <!-- Pedestal 3: P2 Guest Coral Silhouette -->
+              <div class="flex flex-col items-center">
+                <div class="mb-1 px-2.5 py-0.5 rounded bg-[#0b1929] border border-[#E8453C] text-[10px] font-game font-bold text-[#f87171]">P2 RIVAL · K7M4P2</div>
+                ${hologramPedestal(`<svg width="72" height="72" viewBox="0 0 60 60"><polygon points="30,6 54,30 30,54 6,30" fill="#17122b" stroke="#E8453C" stroke-width="2.5"/><text x="30" y="38" text-anchor="middle" fill="#a855f7" font-size="26" font-weight="900">?</text></svg>`, 'JOIN...', '+', 150)}
+              </div>
+            </div>
+
+            <button onclick="setScreen('arplay')" class="btn-amber w-9 h-11 rounded-lg flex items-center justify-center cursor-pointer">${arrowSvg('right')}</button>
+          </div>
+
+          <div class="flex justify-center">
+            <button onclick="setScreen('arplay')" class="btn-amber px-8 py-1.5 rounded-lg font-game font-bold text-sm uppercase tracking-wider txt-shadow cursor-pointer">
+              LOCK TABLE &amp; START BUILD (75S)
+            </button>
+          </div>
+        </div>`;
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 03: 5-CARD ORANGE-RED PIECE CAROUSEL (EXACT REFERENCE SCREEN 0/5!)
+    // -------------------------------------------------------------------------
+    function renderCarousel(body) {
+      const start = state.carouselPage * 5;
+      const slice = PIECES.slice(start, start + 5);
+      body.innerHTML = `
+        <div class="w-full h-full flex items-center justify-between gap-2">
+          <button onclick="state.carouselPage=(state.carouselPage+2)%3; renderScreen()"
+                  class="btn-amber w-9 h-11 rounded-lg flex items-center justify-center shrink-0 cursor-pointer">${arrowSvg('left')}</button>
+
+          <div class="grid grid-cols-5 gap-2.5 flex-1">
+            ${slice.map((p, idx) => {
+              const realIdx = start + idx;
+              return `
+                <div class="steel-panel rounded-xl overflow-visible flex flex-col justify-between h-[265px]">
+                  <!-- Top Orange-Red Art Block -->
+                  <div class="card-hero-warm h-[126px] rounded-t-[10px] p-2 flex flex-col items-center justify-between relative">
+                    <div class="px-2 py-0.5 rounded bg-[#09131f]/80 text-[9px] font-game font-bold text-[#ffd23f] tracking-wider">${p.cat} · ${p.foot}</div>
+                    <div class="drop-shadow-[0_4px_6px_rgba(0,0,0,0.65)]">${pieceArtSvg(p.id, 64)}</div>
+                    <div class="font-game font-bold text-xs text-white txt-shadow truncate w-full text-center">${p.name}</div>
+                  </div>
+
+                  <!-- Dark Teal Dual Stat Bars -->
+                  <div class="p-2 space-y-2 flex-1 flex flex-col justify-center bg-[#14374d]">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-5 h-5 rounded-full bg-[#ef4444] border border-[#08121d] flex items-center justify-center shrink-0">${uiIconSvg('bolt', 12)}</span>
+                      <div class="flex-1 h-4 px-1.5 rounded bg-[#0b1929] border border-[#27c8d9]/35 flex items-center justify-between">
+                        <div class="h-2 rounded-sm bg-[#27c8d9]" style="width:${p.spd}%"></div>
+                        <span class="font-num text-[10px] font-bold ml-1">${p.spd}</span>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-5 h-5 rounded-full bg-[#2e7dff] border border-[#08121d] flex items-center justify-center shrink-0">${uiIconSvg('drop', 12)}</span>
+                      <div class="flex-1 h-4 px-1.5 rounded bg-[#0b1929] border border-[#27c8d9]/35 flex items-center justify-between">
+                        <div class="h-2 rounded-sm bg-[#60a5fa]" style="width:${p.drop}%"></div>
+                        <span class="font-num text-[10px] font-bold ml-1">${p.drop}</span>
+                      </div>
+                    </div>
+                    <div class="text-center font-game text-[10px] text-[#94a3b8]">${p.lv}</div>
+                  </div>
+
+                  <!-- Protruding Bottom Glossy Amber Button -->
+                  <div class="px-3 pb-2 bg-[#14374d] rounded-b-[10px]">
+                    <button onclick="state.selectedIdx=${realIdx}; setScreen('workbench')"
+                            class="btn-amber w-full h-8 rounded-lg font-game font-bold text-xs flex items-center justify-center gap-1.5 -mb-3.5 cursor-pointer txt-shadow">
+                      <svg width="13" height="13" viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#2E7DFF" stroke="#08121d" stroke-width="2"/></svg>
+                      <span>${p.kp} KP</span>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <button onclick="state.carouselPage=(state.carouselPage+1)%3; renderScreen()"
+                  class="btn-amber w-9 h-11 rounded-lg flex items-center justify-center shrink-0 cursor-pointer">${arrowSvg('right')}</button>
+        </div>`;
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 04: PIECE WORKBENCH & SPEC INSPECTOR (EXACT REFERENCE SCREEN 1!)
+    // -------------------------------------------------------------------------
+    function renderWorkbench(body) {
+      const p = PIECES[state.selectedIdx];
+      body.innerHTML = `
+        <div class="relative flex items-center justify-center w-full">
+          <!-- Outer Wing Steel Frame + Left/Right Amber Arrows -->
+          <button onclick="state.selectedIdx=(state.selectedIdx+${PIECES.length-1})%${PIECES.length}; renderScreen()"
+                  class="btn-amber -mr-4 z-20 w-10 h-12 rounded-lg flex items-center justify-center cursor-pointer">${arrowSvg('left')}</button>
+
+          <div class="steel-panel w-[650px] h-[268px] rounded-xl p-5 flex items-center justify-between gap-4">
+            <!-- Left Pedestal Stage -->
+            <div class="flex-1 flex flex-col items-center justify-center">
+              ${hologramPedestal(pieceArtSvg(p.id, 84), `${p.kp} KP`, 'rot', 180)}
+              <div class="mt-2 font-game font-bold text-sm text-[#2bf5ed] tracking-wider txt-shadow">${p.name}</div>
+            </div>
+
+            <!-- Right Elevated Teal Inspector Card -->
+            <div class="relative -mt-4 w-[300px]">
+              <div class="panel-cap mx-auto w-28 h-6 rounded-t-lg flex items-center justify-center -mb-1 relative z-10">
+                <span class="font-game font-bold text-xs text-[#2bf5ed]">${p.lv} · SPEC</span>
+              </div>
+              <div class="steel-panel rounded-xl p-3 space-y-2">
+                <!-- Segmented Power/Efficiency Bar -->
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded bg-[#ef4444] border border-[#08121d] flex items-center justify-center">${uiIconSvg('bolt', 14)}</span>
+                  <div class="flex-1">
+                    <div class="flex justify-between text-[10px] font-game font-bold mb-0.5">
+                      <span>KINETIC RATING</span><span class="text-[#38ef7d]">${p.spd}/100</span>
+                    </div>
+                    <div class="w-full h-3.5 p-0.5 rounded bg-[#0b1929] border border-[#27c8d9]/40">
+                      <div class="h-full seg-bar rounded-sm" style="width:${p.spd}%"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3 Square Socket / Modifier Slots -->
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="slot-recessed h-14 rounded-lg flex flex-col items-center justify-center p-1">
+                    ${pieceArtSvg(p.id, 30)}
+                    <span class="text-[9px] font-game text-[#94a3b8]">IN SOCKET</span>
+                  </div>
+                  <div class="slot-recessed h-14 rounded-lg flex flex-col items-center justify-center p-1">
+                    ${pieceArtSvg('booster_em', 30)}
+                    <span class="text-[9px] font-game text-[#94a3b8]">AUTO-SNAP</span>
+                  </div>
+                  <button onclick="rotateOrCycle()" class="btn-amber h-14 rounded-lg flex flex-col items-center justify-center cursor-pointer">
+                    <span class="text-xl font-bold leading-none">+</span>
+                    <span class="text-[9px] font-game font-bold">ROTATE</span>
+                  </button>
+                </div>
+
+                <!-- 2x2 Dark Stat Pills -->
+                <div class="grid grid-cols-2 gap-1.5 text-[11px] font-num font-bold">
+                  <div class="px-2 py-1 rounded bg-[#0b1929] border border-white/10 flex justify-between"><span class="text-[#94a3b8]">COST</span><span class="text-[#ffd23f]">${p.kp} KP</span></div>
+                  <div class="px-2 py-1 rounded bg-[#0b1929] border border-white/10 flex justify-between"><span class="text-[#94a3b8]">SIZE</span><span>${p.foot}</span></div>
+                  <div class="px-2 py-1 rounded bg-[#0b1929] border border-white/10 flex justify-between"><span class="text-[#94a3b8]">CAT</span><span class="text-[#2bf5ed]">${p.cat}</span></div>
+                  <div class="px-2 py-1 rounded bg-[#0b1929] border border-white/10 flex justify-between"><span class="text-[#94a3b8]">STEP</span><span>50 HZ</span></div>
+                </div>
+
+                <!-- Bottom Glossy Amber CTA -->
+                <button onclick="placeFromWorkbench()" class="btn-amber w-full h-9 rounded-lg font-game font-bold text-xs uppercase tracking-wider txt-shadow -mb-4 cursor-pointer">
+                  EQUIP &amp; PLACE (${p.kp} KP)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="state.selectedIdx=(state.selectedIdx+1)%${PIECES.length}; renderScreen()"
+                  class="btn-amber -ml-4 z-20 w-10 h-12 rounded-lg flex items-center justify-center cursor-pointer">${arrowSvg('right')}</button>
+        </div>`;
+    }
+
+    function placeFromWorkbench() {
+      const p = PIECES[state.selectedIdx];
+      if (state.kp < p.kp) return showToast('NOT ENOUGH KP!');
+      state.kp -= p.kp;
+      state.placedCount += 1;
+      showToast(`EQUIPPED ${p.name} (-${p.kp} KP)`);
+      setScreen('arplay');
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 05: 4x3 TRACK PIECE INVENTORY + EQUIPPED SLOTS (EXACT REF SCREEN 4!)
+    // -------------------------------------------------------------------------
+    function renderInventory(body) {
+      const p = PIECES[state.selectedIdx];
+      body.innerHTML = `
+        <div class="w-full h-full flex items-center justify-between gap-4 px-2">
+          <!-- Left: 2 Vertical Quick-Slot Squares + Hologram Pedestal -->
+          <div class="flex items-center gap-3">
+            <div class="flex flex-col gap-3">
+              <button onclick="state.layerY=(state.layerY+1)%8; renderScreen()" class="slot-recessed w-16 h-16 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-[#27c8d9]">
+                ${pieceArtSvg(p.id, 34)}
+                <span class="font-num text-[10px] font-bold text-[#ffd23f]">Y=${state.layerY}</span>
+              </button>
+              <button onclick="state.rotDeg=(state.rotDeg+90)%360; renderScreen()" class="slot-recessed w-16 h-16 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-[#27c8d9]">
+                <span class="text-lg font-bold text-[#2bf5ed]">↻</span>
+                <span class="font-num text-[10px] font-bold">${state.rotDeg}°</span>
+              </button>
+            </div>
+            ${hologramPedestal(pieceArtSvg(p.id, 78), `${p.kp} KP`, '↻', 160)}
+          </div>
+
+          <!-- Right: 4x3 Beveled Inventory Grid of All 14 Canonical Pieces -->
+          <div class="steel-panel rounded-xl p-3 flex-1 max-w-[445px]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-game font-bold text-xs text-[#2bf5ed] tracking-wider">TRACK INVENTORY · 14 CANONICAL PIECES</span>
+              <button onclick="setScreen('arplay')" class="btn-amber px-2.5 py-0.5 rounded font-game font-bold text-[10px] cursor-pointer">OPEN AR TABLE →</button>
+            </div>
+            <div class="grid grid-cols-5 gap-2">
+              ${PIECES.map((item, idx) => `
+                <button onclick="state.selectedIdx=${idx}; showToast('SELECTED: ${item.name} (${item.kp} KP)'); renderScreen()"
+                        class="slot-recessed h-[58px] rounded-lg p-1 flex flex-col items-center justify-between cursor-pointer transition ${
+                          idx === state.selectedIdx ? 'border-2 border-[#f59a16] shadow-[0_0_12px_rgba(245,154,22,0.5)]' : 'hover:border-[#27c8d9]'
+                        }">
+                  ${pieceArtSvg(item.id, 30)}
+                  <span class="font-num text-[9px] font-bold text-[#ffd23f]">${item.kp} KP</span>
+                </button>
+              `).join('')}
+              <button onclick="setScreen('carousel')" class="slot-recessed h-[58px] rounded-lg flex flex-col items-center justify-center text-[#94a3b8] text-[10px] font-game cursor-pointer">
+                <span>+</span><span>MORE</span>
+              </button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 06: LIVE AR BUILD & 50HZ RACE HUD (DASH GAME UI ON AR TABLE!)
+    // -------------------------------------------------------------------------
+    function renderARPlay(body, ctx) {
+      const sel = PIECES[state.selectedIdx];
+      ctx.innerHTML = `
+        <button onclick="state.arMode='build'; renderScreen()" class="px-2.5 py-1 rounded text-xs font-bold cursor-pointer ${state.arMode==='build'?'bg-[#f59a16] text-[#09131f]':'bg-[var(--background)] border border-[var(--border)]'}">Build Phase (75s)</button>
+        <button onclick="state.arMode='race'; renderScreen()" class="px-2.5 py-1 rounded text-xs font-bold cursor-pointer ${state.arMode==='race'?'bg-[#f59a16] text-[#09131f]':'bg-[var(--background)] border border-[var(--border)]'}">Race Phase (50Hz)</button>
+      `;
+
+      const p1X = 115 + state.p1Prog * 440;
+      const p1Y = 66 + Math.sin(state.p1Prog * Math.PI) * 32 + state.p1Prog * 42;
+      const p2X = 115 + state.p2Prog * 430;
+      const p2Y = 120 + Math.sin(state.p2Prog * Math.PI * 1.3) * 18 + state.p2Prog * 14;
+
+      body.innerHTML = `
+        <div class="w-full h-full flex flex-col justify-between py-1">
+          <!-- Top Tactical Strip -->
+          <div class="flex items-center justify-between">
+            ${state.arMode === 'build' ? `
+              <div class="flex items-center gap-2">
+                <button onclick="state.kp+=sel.kp||10; state.placedCount=Math.max(0,state.placedCount-1); showToast('UNDO: 100% KP REFUNDED'); renderScreen()" class="btn-steel px-3 py-1 rounded-lg font-game font-bold text-xs cursor-pointer">↶ UNDO</button>
+                <div class="px-3 py-1 rounded-lg bg-[#091524]/90 border border-[#27c8d9]/60 font-num font-bold text-xs">PIECES: <span class="text-[#2bf5ed]">${state.placedCount}/32</span></div>
+              </div>
+              <div class="px-4 py-1 rounded-lg bg-[#091524]/95 border-2 border-[#f59a16] font-num font-bold text-base text-[#ffd23f] txt-shadow">BUILD · 00:54</div>
+              <div class="flex items-center gap-2">
+                <button onclick="state.peekActive=!state.peekActive; showToast('PEEK SIM: 2S ARC'); renderScreen()" class="btn-steel px-3 py-1 rounded-lg font-game font-bold text-xs cursor-pointer">👁 PEEK SIM</button>
+                <button onclick="state.arMode='race'; renderScreen()" class="btn-amber px-4 py-1 rounded-lg font-game font-bold text-xs txt-shadow cursor-pointer">READY ✓</button>
+              </div>
+            ` : `
+              <div class="px-3 py-1 rounded-lg bg-[#11274d]/95 border-2 border-[#2E7DFF] font-num font-bold text-xs">P1 AZURE · <span class="text-[#2bf5ed]">14.8 m/s</span></div>
+              <div class="px-4 py-1 rounded-lg bg-[#091524]/95 border-2 border-[#38ef7d] font-num font-bold text-base text-[#38ef7d]">RACE · ${state.raceSec.toFixed(2)}s</div>
+              <div class="px-3 py-1 rounded-lg bg-[#4a1818]/95 border-2 border-[#E8453C] font-num font-bold text-xs">P2 CORAL · <span class="text-[#fca5a5]">11.2 m/s</span></div>
+            `}
+          </div>
+
+          <!-- Center AR Tabletop Track Canvas -->
+          <div class="relative flex-1 flex items-center justify-center">
+            <svg width="690" height="196" viewBox="0 0 690 196" class="cursor-crosshair" onclick="if(state.arMode==='build'){placeFromWorkbench();}">
+              <polygon points="85,140 605,140 658,188 32,188" fill="#091524" fill-opacity="0.45" stroke="#27c8d9" stroke-width="2" stroke-dasharray="6 4"/>
+              <rect x="95" y="48" width="52" height="24" rx="4" fill="#2E7DFF" stroke="#08121d" stroke-width="2"/>
+              <text x="121" y="64" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">START A</text>
+              <rect x="95" y="102" width="52" height="24" rx="4" fill="#E8453C" stroke="#08121d" stroke-width="2"/>
+              <text x="121" y="118" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">START B</text>
+
+              <path d="M147 60 L250 104 L365 104" stroke="#2E7DFF" stroke-width="11" stroke-linecap="round" fill="none"/>
+              <line x1="250" y1="110" x2="250" y2="168" stroke="#c48b54" stroke-width="7" stroke-linecap="round"/>
+              <line x1="365" y1="110" x2="365" y2="168" stroke="#c48b54" stroke-width="7" stroke-linecap="round"/>
+              <path d="M147 114 L295 152 L525 138" stroke="#E8453C" stroke-width="9" stroke-linecap="round" fill="none"/>
+
+              <!-- Mint Ghost Loop Preview in Build Mode -->
+              ${state.arMode === 'build' ? `
+                <circle cx="425" cy="74" r="30" stroke="#38ef7d" stroke-width="7" stroke-opacity="0.45" stroke-dasharray="6 4" fill="none"/>
+                <circle cx="425" cy="74" r="30" stroke="#38ef7d" stroke-width="2" fill="none"/>
+                ${state.peekActive ? `<path d="M147 60 Q250 100 365 104 T425 44 T565 128" stroke="#ffd23f" stroke-width="3" stroke-dasharray="5 5" fill="none"/>` : ''}
+              ` : `
+                <circle cx="425" cy="74" r="30" stroke="#2E7DFF" stroke-width="8" fill="none"/>
+                <circle cx="${p1X}" cy="${p1Y}" r="10" fill="#2E7DFF" stroke="#fff" stroke-width="2.5"/>
+                <circle cx="${p2X}" cy="${p2Y}" r="9.5" fill="#E8453C" stroke="#fff" stroke-width="2.5"/>
+              `}
+
+              <rect x="545" y="110" width="58" height="34" rx="5" fill="#133b2e" stroke="#38ef7d" stroke-width="2.5"/>
+              <text x="574" y="131" fill="#38ef7d" font-size="10" font-weight="900" text-anchor="middle">FINISH</text>
+            </svg>
+          </div>
+
+          <!-- Bottom Quick Bar above Main Dock -->
+          <div class="flex items-center justify-between">
+            ${state.arMode === 'build' ? `
+              <div class="flex items-center gap-2">
+                <button onclick="state.layerY=Math.max(0,state.layerY-1); renderScreen()" class="btn-steel px-2.5 py-1 rounded font-game text-xs cursor-pointer">LAYER -</button>
+                <span class="font-num font-bold text-xs px-2 py-1 rounded bg-[#091524] border border-[#27c8d9]/40">Y=${state.layerY}</span>
+                <button onclick="state.layerY=Math.min(7,state.layerY+1); renderScreen()" class="btn-steel px-2.5 py-1 rounded font-game text-xs cursor-pointer">LAYER +</button>
+                <button onclick="rotateOrCycle()" class="btn-steel px-3 py-1 rounded font-game text-xs cursor-pointer">↻ ROT ${state.rotDeg}°</button>
+              </div>
+              <button onclick="setScreen('inventory')" class="btn-amber px-4 py-1 rounded-lg font-game font-bold text-xs txt-shadow cursor-pointer">
+                ACTIVE: ${sel.name} (${sel.kp} KP) · CHANGE
+              </button>
+            ` : `
+              <div class="flex items-center gap-2">
+                <button onclick="showToast('EMOTE: NICE!')" class="btn-steel px-3 py-1 rounded font-game text-xs cursor-pointer">NICE!</button>
+                <button onclick="showToast('EMOTE: SABOTAGE!')" class="btn-crimson px-3 py-1 rounded font-game text-xs cursor-pointer">SABOTAGE!</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="setScreen('result')" class="btn-amber px-4 py-1 rounded-lg font-game font-bold text-xs txt-shadow cursor-pointer">📷 PHOTO FINISH →</button>
+              </div>
+            `}
+          </div>
+        </div>`;
+    }
+
+    setInterval(() => {
+      if (state.screen === 'arplay' && state.arMode === 'race') {
+        state.p1Prog += 0.01; state.p2Prog += 0.0085; state.raceSec += 0.08;
+        if (state.p1Prog >= 0.96) { state.p1Prog = 0.05; state.p2Prog = 0.04; state.raceSec = 0; }
+        renderScreen();
+      }
+    }, 85);
+
+    // -------------------------------------------------------------------------
+    // SCREEN 07: 5-COLUMN MR1- & BUNDLES SHOP (EXACT REFERENCE SCREEN 5 BOTTOM!)
+    // -------------------------------------------------------------------------
+    function renderShop(body) {
+      const cards = [
+        { title: 'WATCH\n5-STEP GUIDE', badge: '▶', icon: 'tv', cta: 'OPEN', act: "showToast('5-Step AR Onboarding Opened')" },
+        { title: 'EXPORT\nMR1- CODE', badge: 'QR', icon: 'qrbox', cta: 'COPY', act: "navigator.clipboard?.writeText('MR1-eJzVkl1OgzAU'); showToast('Copied MR1- Code!')" },
+        { title: 'PUZZLE\nGAUNTLET 5X', badge: '5x', icon: 'crystal', cta: 'PLAY', act: "setScreen('arplay')" },
+        { title: 'KINETIC CUP\n+50 KP PACK', badge: '+50', icon: 'barrel', cta: 'ADD KP', act: "addBonusKP()" },
+        { title: 'STARTER\nTRACK VAULT', badge: 'MAX', icon: 'chest', cta: 'LOAD', act: "setScreen('inventory')" }
+      ];
+      body.innerHTML = `
+        <div class="w-full grid grid-cols-5 gap-3 px-2">
+          ${cards.map(c => `
+            <div class="steel-panel rounded-xl h-[256px] p-2.5 flex flex-col items-center justify-between text-center">
+              <div class="w-16 h-1.5 rounded-full bg-[#08121d]"></div>
+              <div class="font-game font-bold text-[12px] leading-tight text-[#ffd23f] whitespace-pre-line txt-shadow">${c.title}</div>
+              <div class="relative w-24 h-24 rounded-full flex items-center justify-center" style="background: radial-gradient(circle, rgba(43,245,237,0.42) 0%, transparent 72%);">
+                <span class="absolute -top-0.5 right-1 px-2 py-0.5 rounded-full bg-[#e2e8f0] border-2 border-[#08121d] text-[#09131f] font-game font-bold text-[10px]">${c.badge}</span>
+                <div class="drop-shadow-[0_6px_8px_rgba(0,0,0,0.65)]">${uiIconSvg(c.icon, 68)}</div>
+              </div>
+              <button onclick="${c.act}" class="btn-amber w-full h-9 rounded-lg font-game font-bold text-xs tracking-wider txt-shadow -mb-4 cursor-pointer">${c.cta}</button>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 08: RESULT SCREEN (DASH GAME STYLE)
+    // -------------------------------------------------------------------------
+    function renderResult(body) {
+      body.innerHTML = `
+        <div class="relative pt-4">
+          <div class="panel-cap mx-auto w-60 h-7 rounded-t-lg flex items-center justify-center gap-1.5 -mb-1 relative z-10">
+            ${uiIconSvg('trophy', 16)}
+            <span class="font-game font-bold text-sm text-[#ffd23f] tracking-widest">VICTORY · SERIES 2 – 1</span>
+          </div>
+          <div class="steel-panel w-[680px] rounded-xl p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="slot-recessed p-3 rounded-xl border-2 border-[#2E7DFF] space-y-1">
+                <div class="font-game font-bold text-xs text-[#60a5fa]">1ST · P1 AZURE HEXAGON</div>
+                <div class="font-num font-bold text-2xl text-white txt-shadow">00:21.38</div>
+                <div class="text-xs text-[#94a3b8]">TOP: 16.8 m/s · 3 BOOSTERS · 94 KP</div>
+              </div>
+              <div class="slot-recessed p-3 rounded-xl border-2 border-[#E8453C] space-y-1">
+                <div class="font-game font-bold text-xs text-[#f87171]">2ND · P2 CORAL DIAMOND</div>
+                <div class="font-num font-bold text-2xl text-white txt-shadow">00:21.42</div>
+                <div class="text-xs text-[#94a3b8]">TOP: 15.1 m/s · 1 RESPAWN · 98 KP</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-3 pt-1">
+              <button onclick="showToast('Copied MR1- Track Code!')" class="btn-steel h-10 px-4 rounded-lg font-game font-bold text-xs cursor-pointer">COPY MR1- CODE</button>
+              <div class="flex gap-2">
+                <button onclick="setScreen('arplay')" class="btn-crimson h-10 px-5 rounded-lg font-game font-bold text-xs cursor-pointer">↺ REMATCH</button>
+                <button onclick="addBonusKP(); setScreen('arplay')" class="btn-amber h-10 px-6 rounded-lg font-game font-bold text-xs txt-shadow cursor-pointer">▶ UPGRADE (+50 KP · 35S)</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function copyUSS() {
+      const uss = `/* Dash Game Style USS Tokens */\n--rail-dark: #102136;\n--cyan-edge: #27C8D9;\n--panel-fill: #1B4963;\n--amber-mid: #F59A16;\n--crimson-mid: #D83730;`;
+      navigator.clipboard?.writeText(uss);
+      showToast('COPIED UNITY .USS TOKENS!');
+    }
+
+    const urlScreen = new URLSearchParams(window.location.search).get('screen');
+    setScreen(urlScreen && NAV_SCREENS.some(s => s.id === urlScreen) ? urlScreen : 'menu');
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a9418c0244dce240a88756ba4fe4c5b, type: 3}
+  m_Name: PieceRegistry
+  m_EditorClassIdentifier: MarbleCraft.Data::MarbleCraft.Data.PieceRegistrySO
+  Pieces:
+  - {fileID: 11400000, guid: f27302acb5e0dcb44a6c0a7a61fc62f1, type: 2}
+  - {fileID: 11400000, guid: 1ab1b84f4e8288e408f76976dcd6491e, type: 2}
+  - {fileID: 11400000, guid: 49099cc4c471bb942a6eb29f2bb2e459, type: 2}
+  - {fileID: 11400000, guid: dd795dcf1b2e8c44f9cbda9945ce1b8d, type: 2}
+  - {fileID: 11400000, guid: 25ae66d7a88d01247ae0bb4af970d257, type: 2}
+  - {fileID: 11400000, guid: 197e3d76a2e8a3a41b642e3c0e9cf3ae, type: 2}
+  - {fileID: 11400000, guid: d7f99cb1835a44a46baf7ba0927c5d0a, type: 2}
+  - {fileID: 11400000, guid: f27d89893cd21c646b4c5d7389be3b82, type: 2}
+  - {fileID: 11400000, guid: 74667722723e3dd4aabe068e3886e53a, type: 2}
+  - {fileID: 11400000, guid: 6b13aa70900cf844289f015312fbdc17, type: 2}
+  - {fileID: 11400000, guid: 8d86cef3d37d229459f42f8926e792e5, type: 2}
+  - {fileID: 11400000, guid: 3c41de1a24ecfe142ae4a477da76f4e7, type: 2}
+  - {fileID: 11400000, guid: 4b8fec3b77094e04faa5e0504beae36b, type: 2}
+  - {fileID: 11400000, guid: d41025b8174340949b1fe5dd704bf419, type: 2}

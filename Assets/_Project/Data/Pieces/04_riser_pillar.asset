@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e53592c2d49b9946968ae38116a8340, type: 3}
+  m_Name: 04_riser_pillar
+  m_EditorClassIdentifier: MarbleCraft.Data::MarbleCraft.Data.PieceDefinitionSO
+  PieceId: riser_pillar
+  DisplayName: Support Pillar
+  Category: 0
+  KpCost: 3
+  MaxPerPlayer: 0
+  OccupiedOffsets:
+  - {x: 0, y: 0, z: 0}
+  Sockets: []
+  PhysicsColliderPrefab: {fileID: 462993645174876583, guid: 8961f00af044cbc43bcee1dd58da3563, type: 3}
+  VisualPrefab: {fileID: 5685914159394432455, guid: f0cb08ed4aebfc2449c994d0d75dfdcf, type: 3}
+  PaletteIcon: {fileID: 0}
+  PlaceSfx: {fileID: 0}

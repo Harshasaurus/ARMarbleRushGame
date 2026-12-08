@@ -1,0 +1,27 @@
+{
+  "name": "MarbleCraft.App",
+  "rootNamespace": "MarbleCraft.App",
+  "references": [
+    "MarbleCraft.Core",
+    "MarbleCraft.Sim",
+    "MarbleCraft.Data",
+    "MarbleCraft.Physics",
+    "MarbleCraft.Net",
+    "MarbleCraft.AR",
+    "MarbleCraft.Presentation",
+    "MarbleCraft.UI",
+    "Unity.InputSystem",
+    "Unity.XR.ARFoundation",
+    "Unity.XR.CoreUtils",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

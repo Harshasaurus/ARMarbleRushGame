@@ -1,0 +1,16 @@
+{
+  "name": "MarbleCraft.Data",
+  "rootNamespace": "MarbleCraft.Data",
+  "references": [
+    "MarbleCraft.Sim"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

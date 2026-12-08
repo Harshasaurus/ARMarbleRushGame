@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e53592c2d49b9946968ae38116a8340, type: 3}
+  m_Name: 08_funnel_spiral
+  m_EditorClassIdentifier: MarbleCraft.Data::MarbleCraft.Data.PieceDefinitionSO
+  PieceId: funnel_spiral
+  DisplayName: Spiral Funnel
+  Category: 1
+  KpCost: 20
+  MaxPerPlayer: 0
+  OccupiedOffsets:
+  - {x: 0, y: 0, z: 0}
+  - {x: 1, y: 0, z: 0}
+  - {x: 0, y: 0, z: 1}
+  - {x: 1, y: 0, z: 1}
+  - {x: 0, y: 1, z: 0}
+  - {x: 1, y: 1, z: 0}
+  - {x: 0, y: 1, z: 1}
+  - {x: 1, y: 1, z: 1}
+  Sockets:
+  - CellOffset: {x: 0, y: 1, z: 0}
+    Face: 10
+    IsEntry: 1
+    DeltaY: 0
+    AcceptsDropIn: 1
+  - CellOffset: {x: 1, y: 1, z: 0}
+    Face: 9
+    IsEntry: 1
+    DeltaY: 0
+    AcceptsDropIn: 1
+  - CellOffset: {x: 0, y: 1, z: 1}
+    Face: 6
+    IsEntry: 1
+    DeltaY: 0
+    AcceptsDropIn: 1
+  - CellOffset: {x: 1, y: 1, z: 1}
+    Face: 5
+    IsEntry: 1
+    DeltaY: 0
+    AcceptsDropIn: 1
+  - CellOffset: {x: 0, y: 0, z: 0}
+    Face: 0
+    IsEntry: 0
+    DeltaY: -1
+    AcceptsDropIn: 0
+  PhysicsColliderPrefab: {fileID: 225760858202429293, guid: e47348a7ff5047c45b60ee3ec8995b91, type: 3}
+  VisualPrefab: {fileID: 2912988440330312041, guid: 614426ec073863b45a1ed13f7ddce818, type: 3}
+  PaletteIcon: {fileID: 0}
+  PlaceSfx: {fileID: 0}

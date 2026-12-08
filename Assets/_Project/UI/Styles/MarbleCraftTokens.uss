@@ -1,0 +1,104 @@
+/* MarbleCraftTokens.uss — Dash-Game Arcade Sci-Fi UI Toolkit Tokens
+ * Modeled after the user's Dash Game UI kit reference + GDD_Marble_Run_AR.md §9
+ */
+
+:root {
+  /* Workshop Stage & Stepped Metallic Rails */
+  --bg-stage: #1A2A3A;
+  --rail-dark: #102136;
+  --rail-mid: #17304C;
+  --cyan-edge: #27C8D9;
+  --cyan-beam: #2BF5ED;
+
+  /* Beveled Steel-Teal Panels & Orange Corner Brackets */
+  --panel-fill: #1B4963;
+  --panel-dark: #112D42;
+  --panel-deep: #0B1929;
+  --panel-stroke: #08121D;
+  --bracket-orange: #E37424;
+
+  /* 3D Glossy Amber & Crimson Buttons */
+  --amber-top: #FFD23F;
+  --amber-mid: #F59A16;
+  --amber-bot: #D97308;
+  --amber-lip: #8C4104;
+  --crimson-top: #F25749;
+  --crimson-bot: #B82924;
+  --crimson-lip: #691311;
+
+  /* Team Ownership (Colorblind-Safe: Azure Hex vs Coral Diamond) */
+  --color-accent-a: #2E7DFF;
+  --color-accent-b: #E8453C;
+  --color-valid-snap: #38EF7D;
+}
+
+.mc-steel-panel {
+  background-color: var(--panel-fill);
+  border-color: var(--panel-stroke);
+  border-width: 2px;
+  border-radius: 10px;
+}
+
+.mc-panel-cap {
+  background-color: var(--panel-deep);
+  border-color: var(--panel-stroke);
+  border-bottom-color: var(--cyan-edge);
+  border-width: 2px;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.mc-btn-amber {
+  min-height: 44px;
+  background-color: var(--amber-mid);
+  border-color: var(--panel-stroke);
+  border-width: 2px;
+  border-bottom-width: 4px;
+  border-bottom-color: var(--amber-lip);
+  border-radius: 8px;
+  color: #FFFFFF;
+  -unity-font-style: bold;
+  transition-property: scale, translate;
+  transition-duration: 90ms;
+}
+
+.mc-btn-amber:hover {
+  scale: 1.03;
+}
+
+.mc-btn-amber:active {
+  translate: 0 2px;
+  border-bottom-width: 2px;
+}
+
+.mc-btn-crimson {
+  min-height: 44px;
+  background-color: var(--crimson-bot);
+  border-color: var(--panel-stroke);
+  border-width: 2px;
+  border-bottom-width: 4px;
+  border-bottom-color: var(--crimson-lip);
+  border-radius: 8px;
+  color: #FFFFFF;
+  -unity-font-style: bold;
+}
+
+.mc-slot-recessed {
+  background-color: var(--panel-dark);
+  border-color: #0C1F30;
+  border-width: 2px;
+  border-radius: 8px;
+}
+
+.mc-dock-tab {
+  width: 72px;
+  height: 54px;
+  background-color: #17335C;
+  border-color: #08111E;
+  border-width: 2px;
+  border-radius: 10px;
+}
+
+.mc-dock-tab--active {
+  background-color: var(--amber-mid);
+}

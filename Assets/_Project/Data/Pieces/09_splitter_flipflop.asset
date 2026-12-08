@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e53592c2d49b9946968ae38116a8340, type: 3}
+  m_Name: 09_splitter_flipflop
+  m_EditorClassIdentifier: MarbleCraft.Data::MarbleCraft.Data.PieceDefinitionSO
+  PieceId: splitter_flipflop
+  DisplayName: Flip-Flop Splitter
+  Category: 2
+  KpCost: 16
+  MaxPerPlayer: 0
+  OccupiedOffsets:
+  - {x: 0, y: 0, z: 0}
+  - {x: 1, y: 0, z: 0}
+  Sockets:
+  - CellOffset: {x: 0, y: 0, z: 0}
+    Face: 2
+    IsEntry: 1
+    DeltaY: 0
+    AcceptsDropIn: 0
+  - CellOffset: {x: 1, y: 0, z: 0}
+    Face: 12
+    IsEntry: 0
+    DeltaY: 0
+    AcceptsDropIn: 0
+  PhysicsColliderPrefab: {fileID: 9050281364947216544, guid: 2021e8fac2fec104580bc9c6c7735adb, type: 3}
+  VisualPrefab: {fileID: 2252004878001957080, guid: 5697e5d78816a094e8f00511b3babb70, type: 3}
+  PaletteIcon: {fileID: 0}
+  PlaceSfx: {fileID: 0}

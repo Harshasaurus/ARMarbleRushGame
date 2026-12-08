@@ -1,0 +1,21 @@
+{
+  "name": "MarbleCraft.Net",
+  "rootNamespace": "MarbleCraft.Net",
+  "references": [
+    "MarbleCraft.Core",
+    "MarbleCraft.Sim",
+    "MarbleCraft.Data",
+    "MarbleCraft.Physics",
+    "Unity.Netcode.Runtime",
+    "Unity.Networking.Transport"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

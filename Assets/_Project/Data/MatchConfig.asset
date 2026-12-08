@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d871297cad872a4caad39ab7da21df0, type: 3}
+  m_Name: MatchConfig
+  m_EditorClassIdentifier: MarbleCraft.Data::MarbleCraft.Data.MatchConfigSO
+  DefaultMode: 2
+  BuildDurationSec: 75
+  UpgradeBuildDurationSec: 35
+  RaceTimeoutSec: 45
+  StartingKp: 100
+  UpgradeBonusKp: 50
+  CanonicalGravity: -14
+  DefaultRenderScale: 0.05

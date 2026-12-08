@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e53592c2d49b9946968ae38116a8340, type: 3}
+  m_Name: 05_booster_em
+  m_EditorClassIdentifier: MarbleCraft.Data::MarbleCraft.Data.PieceDefinitionSO
+  PieceId: booster_em
+  DisplayName: EM Booster Pad
+  Category: 1
+  KpCost: 18
+  MaxPerPlayer: 0
+  OccupiedOffsets:
+  - {x: 0, y: 0, z: 0}
+  Sockets:
+  - CellOffset: {x: 0, y: 0, z: 0}
+    Face: 2
+    IsEntry: 1
+    DeltaY: 0
+    AcceptsDropIn: 0
+  - CellOffset: {x: 0, y: 0, z: 0}
+    Face: 1
+    IsEntry: 0
+    DeltaY: 0
+    AcceptsDropIn: 0
+  PhysicsColliderPrefab: {fileID: 2451873824338328906, guid: 9a3bac038eb09e046ae3054407896afd, type: 3}
+  VisualPrefab: {fileID: 6553938895876806119, guid: ba2e5a53609c8764db6ce33796fae998, type: 3}
+  PaletteIcon: {fileID: 0}
+  PlaceSfx: {fileID: 0}

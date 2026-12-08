@@ -1,0 +1,58 @@
+name: EditMode Tests & Pure Sim Check
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+jobs:
+  dotnet-sim-boundary:
+    name: Pure C# Sim Boundary Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run Pure C# Sim & Core Tests
+        run: dotnet run --project tools/DotNetSimCheck/DotNetSimCheck.csproj --configuration Release
+
+  unity-editmode:
+    name: Unity EditMode Test Runner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Restore Unity Library Cache
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-
+
+      - name: Run Unity EditMode Tests
+        uses: game-ci/unity-test-runner@v4
+        id: testRunner
+        with:
+          testMode: editmode
+          projectPath: .
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Upload Test Results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TestResults-EditMode
+          path: ${{ steps.testRunner.outputs.artifactsPath }}

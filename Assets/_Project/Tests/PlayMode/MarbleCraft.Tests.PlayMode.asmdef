@@ -1,0 +1,30 @@
+{
+  "name": "MarbleCraft.Tests.PlayMode",
+  "rootNamespace": "MarbleCraft.Tests.PlayMode",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "MarbleCraft.Core",
+    "MarbleCraft.Sim",
+    "MarbleCraft.Data",
+    "MarbleCraft.Physics",
+    "MarbleCraft.Net",
+    "MarbleCraft.Presentation",
+    "MarbleCraft.AR",
+    "MarbleCraft.UI",
+    "MarbleCraft.App"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,61 @@
+.spike-overlay {
+  justify-content: space-between;
+  padding: 12px 24px;
+}
+
+.spike-top-bar {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  background-color: rgba(16, 33, 54, 0.85);
+  border-color: var(--cyan-edge);
+  border-width: 2px;
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+
+.spike-status {
+  color: #FFFFFF;
+  font-size: 16px;
+  -unity-font-style: bold;
+}
+
+.spike-plane-pill {
+  background-color: #091524;
+  border-color: var(--cyan-edge);
+  border-width: 1px;
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: var(--cyan-beam);
+  font-size: 16px;
+  -unity-font-style: bold;
+}
+
+.spike-bottom-bar {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  background-color: rgba(16, 33, 54, 0.85);
+  border-color: var(--cyan-edge);
+  border-width: 2px;
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+
+.spike-hint {
+  color: #E2E8F0;
+  font-size: 16px;
+  flex-shrink: 1;
+}
+
+.spike-actions {
+  flex-direction: row;
+  align-items: center;
+}
+
+.spike-btn {
+  min-height: 48px;
+  padding: 0 14px;
+  margin-left: 8px;
+  font-size: 16px;
+}

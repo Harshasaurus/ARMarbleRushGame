@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e53592c2d49b9946968ae38116a8340, type: 3}
+  m_Name: 10_bumper_peg
+  m_EditorClassIdentifier: MarbleCraft.Data::MarbleCraft.Data.PieceDefinitionSO
+  PieceId: bumper_peg
+  DisplayName: Kinetic Bumper
+  Category: 2
+  KpCost: 10
+  MaxPerPlayer: 0
+  OccupiedOffsets:
+  - {x: 0, y: 0, z: 0}
+  Sockets:
+  - CellOffset: {x: 0, y: 0, z: 0}
+    Face: 15
+    IsEntry: 1
+    DeltaY: 0
+    AcceptsDropIn: 1
+  - CellOffset: {x: 0, y: 0, z: 0}
+    Face: 15
+    IsEntry: 0
+    DeltaY: 0
+    AcceptsDropIn: 0
+  PhysicsColliderPrefab: {fileID: 3512488409703660174, guid: 096c7acf28ba72047920eb893a371214, type: 3}
+  VisualPrefab: {fileID: 4974914493424734648, guid: 2857e4dcc103b4843a220bb8588aa610, type: 3}
+  PaletteIcon: {fileID: 0}
+  PlaceSfx: {fileID: 0}

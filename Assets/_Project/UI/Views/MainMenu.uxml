@@ -1,0 +1,60 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mc="MarbleCraft.UI">
+    <Style src="../Styles/MarbleCraftTokens.uss" />
+    <Style src="../Styles/MainMenu.uss" />
+    <mc:SafeAreaContainer name="safe-root" class="mc-safe-area-root menu-stage">
+        <!-- Stepped Top Rail -->
+        <ui:VisualElement name="top-rail" class="top-rail">
+            <ui:VisualElement class="resource-group">
+                <ui:VisualElement class="resource-pill">
+                    <ui:Label text="KP" class="resource-tag" />
+                    <ui:Label name="lbl-kp" text="100" class="resource-val" />
+                </ui:VisualElement>
+                <ui:VisualElement class="resource-pill">
+                    <ui:Label text="SCALE" class="resource-tag" />
+                    <ui:Label name="lbl-scale" text="0.050" class="resource-val" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label text="MARBLECRAFT AR · M0 SPIKE" class="top-status-pill" />
+            <ui:Button name="btn-settings" text="⚙" class="mc-btn-amber square-icon-btn" />
+        </ui:VisualElement>
+
+        <!-- Center Stage -->
+        <ui:VisualElement class="menu-body">
+            <ui:VisualElement class="left-badge-col">
+                <ui:Button name="btn-guide" text="GUIDE" class="mc-btn-amber side-badge-btn" />
+                <ui:Button name="btn-cup" text="CUP" class="mc-btn-amber side-badge-btn" />
+                <ui:Button name="btn-codes" text="CODES" class="mc-btn-amber side-badge-btn" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="hologram-stage">
+                <ui:VisualElement class="holo-cone" />
+                <ui:VisualElement class="holo-pedestal">
+                    <ui:Label text="AR SCALE 0.05" class="holo-readout" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="right-panel-wrap">
+                <ui:VisualElement class="mc-panel-cap panel-cap">
+                    <ui:Label text="MARBLECRAFT AR" class="panel-cap-title" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mc-steel-panel action-panel">
+                    <ui:Button name="btn-play-flat" text="PLAY VIRTUAL DESK (M2)" class="mc-btn-amber menu-cta" />
+                    <ui:Button name="btn-play-ar" text="LAUNCH AR PLANE SPIKE" class="mc-btn-amber menu-cta" />
+                    <ui:Button name="btn-lobby" text="MULTIPLAYER LOBBY (M5)" class="mc-btn-crimson menu-cta" />
+                    <ui:Button name="btn-pieces" text="TRACK PIECES (M3)" class="mc-btn-crimson menu-cta" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Stepped Bottom Dock -->
+        <ui:VisualElement name="bottom-dock" class="bottom-dock">
+            <ui:Button name="dock-shop" text="MR1 SHOP" class="mc-dock-tab" />
+            <ui:VisualElement class="dock-right-group">
+                <ui:Button name="dock-menu" text="MENU" class="mc-dock-tab mc-dock-tab--active" />
+                <ui:Button name="dock-lobby" text="LOBBY" class="mc-dock-tab" />
+                <ui:Button name="dock-pieces" text="PIECES" class="mc-dock-tab" />
+                <ui:Button name="dock-build" text="AR SPIKE" class="mc-dock-tab" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </mc:SafeAreaContainer>
+</ui:UXML>

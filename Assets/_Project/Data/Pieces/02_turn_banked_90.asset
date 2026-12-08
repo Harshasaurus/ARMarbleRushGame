@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e53592c2d49b9946968ae38116a8340, type: 3}
+  m_Name: 02_turn_banked_90
+  m_EditorClassIdentifier: MarbleCraft.Data::MarbleCraft.Data.PieceDefinitionSO
+  PieceId: turn_banked_90
+  DisplayName: Banked Turn 90
+  Category: 0
+  KpCost: 6
+  MaxPerPlayer: 0
+  OccupiedOffsets:
+  - {x: 0, y: 0, z: 0}
+  Sockets:
+  - CellOffset: {x: 0, y: 0, z: 0}
+    Face: 2
+    IsEntry: 1
+    DeltaY: 0
+    AcceptsDropIn: 0
+  - CellOffset: {x: 0, y: 0, z: 0}
+    Face: 4
+    IsEntry: 0
+    DeltaY: 0
+    AcceptsDropIn: 0
+  PhysicsColliderPrefab: {fileID: 652463140710808590, guid: a901e50f0130c824895e60b7ce6985b8, type: 3}
+  VisualPrefab: {fileID: 3732466652406561932, guid: 0407facf8adc36341833126f9ba3ce8e, type: 3}
+  PaletteIcon: {fileID: 0}
+  PlaceSfx: {fileID: 0}

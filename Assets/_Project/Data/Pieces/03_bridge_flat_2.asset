@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e53592c2d49b9946968ae38116a8340, type: 3}
+  m_Name: 03_bridge_flat_2
+  m_EditorClassIdentifier: MarbleCraft.Data::MarbleCraft.Data.PieceDefinitionSO
+  PieceId: bridge_flat_2
+  DisplayName: Flat Bridge 2x
+  Category: 0
+  KpCost: 8
+  MaxPerPlayer: 0
+  OccupiedOffsets:
+  - {x: 0, y: 0, z: 0}
+  - {x: 1, y: 0, z: 0}
+  Sockets:
+  - CellOffset: {x: 0, y: 0, z: 0}
+    Face: 2
+    IsEntry: 1
+    DeltaY: 0
+    AcceptsDropIn: 0
+  - CellOffset: {x: 1, y: 0, z: 0}
+    Face: 1
+    IsEntry: 0
+    DeltaY: 0
+    AcceptsDropIn: 0
+  PhysicsColliderPrefab: {fileID: 5603034544298137614, guid: 805a314e3f67f984695554c4ef15dfc7, type: 3}
+  VisualPrefab: {fileID: 291830635720343710, guid: d8823d9671c096745bf1522f39127587, type: 3}
+  PaletteIcon: {fileID: 0}
+  PlaceSfx: {fileID: 0}
