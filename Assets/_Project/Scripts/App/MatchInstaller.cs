@@ -185,6 +185,9 @@ namespace MarbleCraft.App
             }
 
             _matchLink.StartCalibrationMatch(GameMode.SoloPuzzle, loadStarterRamp: true);
+            _matchLink.SetUnlimitedBudget(true);
+            _hud?.SetUnlimitedBudget(true);
+            _hud?.SetKp(0, unlimited: true);
             ActivateOriginMode(useMarker: false);
             _dirtyVisualSync = true;
         }
@@ -583,7 +586,13 @@ namespace MarbleCraft.App
         private void HandleResetMatch()
         {
             _marblePool?.HideAll();
+            bool wasUnlimited = _matchLink == null || _matchLink.UnlimitedBudget;
             _matchLink?.StartCalibrationMatch(GameMode.SoloPuzzle, loadStarterRamp: true);
+            if (_matchLink != null)
+            {
+                _matchLink.SetUnlimitedBudget(wasUnlimited);
+                _hud?.SetKp(_matchLink.World.GetOwnerKp(1), wasUnlimited);
+            }
             if (_isLocked)
             {
                 _matchLink?.ConfirmArOriginLocked();

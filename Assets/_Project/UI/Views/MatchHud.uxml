@@ -6,7 +6,7 @@
             <ui:VisualElement class="hud-pill-row">
                 <ui:VisualElement class="hud-pill">
                     <ui:Label text="KP" class="hud-pill-tag" />
-                    <ui:Label name="lbl-kp" text="100" class="hud-pill-val" />
+                    <ui:Label name="lbl-kp" text="UNLIM" class="hud-pill-val" />
                 </ui:VisualElement>
                 <ui:Button name="btn-budget" text="UNLIM: OFF" class="mc-btn-amber hud-mini-btn hud-editor-only" />
                 <ui:VisualElement class="hud-pill">

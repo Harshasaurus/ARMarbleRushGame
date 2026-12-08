@@ -178,5 +178,33 @@ namespace MarbleCraft.Tests.PlayMode
                 Object.DestroyImmediate(arenaGo);
             }
         }
+
+        [Test]
+        public void OrbitCameraRig_SupportsDiagonalScreenPanningAndClampsToBoard()
+        {
+            var camGo = new GameObject("PanRigTest");
+            try
+            {
+                OrbitCameraRig rig = camGo.AddComponent<OrbitCameraRig>();
+                Vector3 initialFocus = rig.FocusPoint;
+
+                // Diagonal swipe (X and Y simultaneously) shifts focus cleanly along camera plane
+                rig.PanByScreenDelta(new Vector2(80f, 60f));
+                Vector3 afterDiag = rig.FocusPoint;
+                Assert.AreNotEqual(initialFocus.x, afterDiag.x);
+                Assert.AreNotEqual(initialFocus.y, afterDiag.y);
+                Assert.AreNotEqual(initialFocus.z, afterDiag.z);
+
+                // Extreme swipe clamps smoothly inside board pan limits
+                rig.PanByScreenDelta(new Vector2(-10000f, -10000f));
+                Assert.LessOrEqual(rig.FocusPoint.x, 0.501f);
+                Assert.LessOrEqual(rig.FocusPoint.y, 0.451f);
+                Assert.LessOrEqual(rig.FocusPoint.z, 0.351f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(camGo);
+            }
+        }
     }
 }

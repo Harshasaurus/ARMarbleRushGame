@@ -7,7 +7,7 @@
             <ui:VisualElement class="resource-group">
                 <ui:VisualElement class="resource-pill">
                     <ui:Label text="KP" class="resource-tag" />
-                    <ui:Label name="lbl-kp" text="100" class="resource-val" />
+                    <ui:Label name="lbl-kp" text="UNLIM" class="resource-val" />
                 </ui:VisualElement>
                 <ui:VisualElement class="resource-pill">
                     <ui:Label text="SCALE" class="resource-tag" />

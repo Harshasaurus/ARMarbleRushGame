@@ -65,6 +65,7 @@ namespace MarbleCraft.App
             _origin = new FixedPoseOrigin();
             _mapper = new ArenaMapper(_arenaRoot, settings.RenderScale);
             _orbitRig = _mainCamera != null ? _mainCamera.GetComponent<OrbitCameraRig>() : null;
+            _orbitRig?.SetUiHitTester(IsPointerOverUi);
             _layerSliceOutline = BuildPlacementHelper.CreateLayerSliceOutline(_arenaRoot);
             _piecePool = new PieceViewPool(_mapper, _arenaRoot);
             _piecePool.Initialize(_registry, prewarmPerPiece: 6);
@@ -111,12 +112,9 @@ namespace MarbleCraft.App
                 HandleExternalTrackLoaded);
 
             _matchLink.StartLocalMatch(GameMode.SoloPuzzle, loadStarterRamp: !_isTrackEditorMode);
-            if (_isTrackEditorMode)
-            {
-                _matchLink.SetUnlimitedBudget(true);
-                _hud.SetUnlimitedBudget(true);
-                _hud.SetKp(0, unlimited: true);
-            }
+            _matchLink.SetUnlimitedBudget(true);
+            _hud.SetUnlimitedBudget(true);
+            _hud.SetKp(0, unlimited: true);
 
             _hud.SetAutoSnap(_autoSnapEnabled);
             _hud.SetExtendAvailable(false);
@@ -127,6 +125,7 @@ namespace MarbleCraft.App
 
         private void OnDisable()
         {
+            _orbitRig?.SetUiHitTester(null);
             if (_hud != null)
             {
                 _hud.PieceSelected -= HandlePieceSelected;
@@ -356,10 +355,12 @@ namespace MarbleCraft.App
                 return;
             }
 
+            bool wasUnlimited = _matchLink != null && _matchLink.UnlimitedBudget;
             _matchLink?.StartLocalMatch(GameMode.SoloPuzzle, loadStarterRamp: !_isTrackEditorMode);
-            if (_isTrackEditorMode && _matchLink != null)
+            if (_matchLink != null)
             {
-                _matchLink.SetUnlimitedBudget(_matchLink.UnlimitedBudget);
+                _matchLink.SetUnlimitedBudget(wasUnlimited);
+                _hud?.SetKp(_matchLink.World.GetOwnerKp(1), wasUnlimited);
             }
 
             _dirtyVisualSync = true;
