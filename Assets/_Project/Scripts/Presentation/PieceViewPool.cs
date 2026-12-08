@@ -12,18 +12,35 @@ namespace MarbleCraft.Presentation
         private readonly Transform _parent;
         private PieceRegistrySO _registry;
         private Stack<GameObject>[] _pools;
+        private VisualHitPart[][] _hitBoxesByPalette;
         private readonly Dictionary<int, ActivePieceView> _active = new Dictionary<int, ActivePieceView>(SimConstants.MaxBoardPieces);
         private readonly List<int> _keyScratch = new List<int>(SimConstants.MaxBoardPieces);
+
+        private readonly struct VisualHitPart
+        {
+            public readonly Matrix4x4 PieceToChild;
+            public readonly Vector3 BoundsMin;
+            public readonly Vector3 BoundsMax;
+
+            public VisualHitPart(Matrix4x4 pieceToChild, Vector3 boundsMin, Vector3 boundsMax)
+            {
+                PieceToChild = pieceToChild;
+                BoundsMin = boundsMin;
+                BoundsMax = boundsMax;
+            }
+        }
 
         private readonly struct ActivePieceView
         {
             public readonly ushort PaletteIndex;
             public readonly GameObject Instance;
+            public readonly PlacedPieceRecord Record;
 
-            public ActivePieceView(ushort paletteIndex, GameObject instance)
+            public ActivePieceView(ushort paletteIndex, GameObject instance, PlacedPieceRecord record)
             {
                 PaletteIndex = paletteIndex;
                 Instance = instance;
+                Record = record;
             }
         }
 
@@ -42,18 +59,23 @@ namespace MarbleCraft.Presentation
             if (registry == null || registry.Pieces == null)
             {
                 _pools = System.Array.Empty<Stack<GameObject>>();
+                _hitBoxesByPalette = System.Array.Empty<VisualHitPart[]>();
                 return;
             }
 
             _pools = new Stack<GameObject>[registry.Pieces.Length];
+            _hitBoxesByPalette = new VisualHitPart[registry.Pieces.Length][];
             for (int i = 0; i < registry.Pieces.Length; i++)
             {
                 _pools[i] = new Stack<GameObject>(prewarmPerPiece);
                 PieceDefinitionSO def = registry.Pieces[i];
                 if (def == null || def.VisualPrefab == null)
                 {
+                    _hitBoxesByPalette[i] = System.Array.Empty<VisualHitPart>();
                     continue;
                 }
+
+                _hitBoxesByPalette[i] = BuildVisualHitParts(def.VisualPrefab);
 
                 int warmCount = prewarmPerPiece;
                 for (int k = 0; k < warmCount; k++)
@@ -91,6 +113,7 @@ namespace MarbleCraft.Presentation
                 if (existing.PaletteIndex == record.PaletteIndex)
                 {
                     PositionView(existing.Instance, record);
+                    _active[recordKey] = new ActivePieceView(record.PaletteIndex, existing.Instance, record);
                     return;
                 }
 
@@ -106,7 +129,196 @@ namespace MarbleCraft.Presentation
 
             PositionView(go, record);
             go.SetActive(true);
-            _active[recordKey] = new ActivePieceView(record.PaletteIndex, go);
+            _active[recordKey] = new ActivePieceView(record.PaletteIndex, go, record);
+        }
+
+        /// <summary>Zero-allocation raycast against active placed piece visuals, returning hit cell and top-of-stack Y.</summary>
+        public bool TryRaycastPlacedPieces(
+            Ray worldRay,
+            GridWorld world,
+            PieceSpec[] specs,
+            out PlacedPieceRecord hitRecord,
+            out GridCoord hitOccupiedCell,
+            out int stackTopY,
+            out float hitWorldDistance)
+        {
+            hitRecord = default;
+            hitOccupiedCell = default;
+            stackTopY = 0;
+            hitWorldDistance = float.PositiveInfinity;
+
+            if (_active.Count == 0 || _hitBoxesByPalette == null || world == null || specs == null || _mapper == null)
+            {
+                return false;
+            }
+
+            bool foundHit = false;
+            foreach (KeyValuePair<int, ActivePieceView> kvp in _active)
+            {
+                ActivePieceView view = kvp.Value;
+                if (view.Instance == null || !view.Instance.activeInHierarchy || view.PaletteIndex >= _hitBoxesByPalette.Length)
+                {
+                    continue;
+                }
+
+                VisualHitPart[] parts = _hitBoxesByPalette[view.PaletteIndex];
+                if (parts == null || parts.Length == 0)
+                {
+                    continue;
+                }
+
+                Matrix4x4 worldToPiece = view.Instance.transform.worldToLocalMatrix;
+                Vector3 pieceOrigin = worldToPiece.MultiplyPoint3x4(worldRay.origin);
+                Vector3 pieceDir = worldToPiece.MultiplyVector(worldRay.direction);
+
+                for (int p = 0; p < parts.Length; p++)
+                {
+                    ref readonly VisualHitPart part = ref parts[p];
+                    Vector3 childOrigin = part.PieceToChild.MultiplyPoint3x4(pieceOrigin);
+                    Vector3 childDir = part.PieceToChild.MultiplyVector(pieceDir);
+
+                    if (RayIntersectsAabb(childOrigin, childDir, part.BoundsMin, part.BoundsMax, out float t) && t < hitWorldDistance)
+                    {
+                        hitWorldDistance = t;
+                        hitRecord = view.Record;
+                        foundHit = true;
+                    }
+                }
+            }
+
+            if (!foundHit)
+            {
+                return false;
+            }
+
+            Vector3 worldHit = worldRay.origin + worldRay.direction * hitWorldDistance;
+            Vector3 simHit = _mapper.WorldToSim(worldHit);
+
+            int bestX = hitRecord.X;
+            int bestY = hitRecord.Y;
+            int bestZ = hitRecord.Z;
+            int maxYAtHitXz = hitRecord.Y;
+
+            if (hitRecord.PaletteIndex < specs.Length && specs[hitRecord.PaletteIndex].IsValid)
+            {
+                GridOffset[] offsets = specs[hitRecord.PaletteIndex].OccupiedOffsets;
+                float bestXzDistSq = float.PositiveInfinity;
+                for (int i = 0; i < offsets.Length; i++)
+                {
+                    GridCoord cell = GridRotation.LocalToWorld(hitRecord.Origin, offsets[i], hitRecord.RotStepsY);
+                    if (!cell.IsInBounds())
+                    {
+                        continue;
+                    }
+
+                    float dx = (cell.X + 0.5f) - simHit.x;
+                    float dz = (cell.Z + 0.5f) - simHit.z;
+                    float xzDistSq = dx * dx + dz * dz;
+                    if (xzDistSq < bestXzDistSq - 0.0001f || (Mathf.Abs(xzDistSq - bestXzDistSq) <= 0.0001f && cell.Y > bestY))
+                    {
+                        bestXzDistSq = xzDistSq;
+                        bestX = cell.X;
+                        bestY = cell.Y;
+                        bestZ = cell.Z;
+                    }
+                }
+
+                // Highest occupied Y of the hit piece at chosen XZ column
+                maxYAtHitXz = bestY;
+                for (int i = 0; i < offsets.Length; i++)
+                {
+                    GridCoord cell = GridRotation.LocalToWorld(hitRecord.Origin, offsets[i], hitRecord.RotStepsY);
+                    if (cell.X == bestX && cell.Z == bestZ && cell.Y > maxYAtHitXz)
+                    {
+                        maxYAtHitXz = cell.Y;
+                    }
+                }
+            }
+
+            hitOccupiedCell = new GridCoord(bestX, bestY, bestZ);
+            stackTopY = maxYAtHitXz + 1;
+            while (stackTopY < SimConstants.GridY && world.IsOccupied(bestX, stackTopY, bestZ))
+            {
+                stackTopY++;
+            }
+
+            return true;
+        }
+
+        private static VisualHitPart[] BuildVisualHitParts(GameObject prefabRoot)
+        {
+            MeshFilter[] filters = prefabRoot.GetComponentsInChildren<MeshFilter>(false);
+            if (filters == null || filters.Length == 0)
+            {
+                return System.Array.Empty<VisualHitPart>();
+            }
+
+            var list = new List<VisualHitPart>(filters.Length);
+            Matrix4x4 rootWorldToLocal = prefabRoot.transform.worldToLocalMatrix;
+            for (int i = 0; i < filters.Length; i++)
+            {
+                MeshFilter mf = filters[i];
+                if (mf == null || mf.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                Bounds b = mf.sharedMesh.bounds;
+                Matrix4x4 childToPiece = rootWorldToLocal * mf.transform.localToWorldMatrix;
+                list.Add(new VisualHitPart(childToPiece.inverse, b.min, b.max));
+            }
+
+            return list.ToArray();
+        }
+
+        private static bool RayIntersectsAabb(
+            Vector3 origin,
+            Vector3 dir,
+            Vector3 bMin,
+            Vector3 bMax,
+            out float hitT)
+        {
+            float tMin = 0f;
+            float tMax = float.PositiveInfinity;
+
+            for (int axis = 0; axis < 3; axis++)
+            {
+                float d = dir[axis];
+                float o = origin[axis];
+                float mn = bMin[axis];
+                float mx = bMax[axis];
+                if (Mathf.Abs(d) < 1e-7f)
+                {
+                    if (o < mn || o > mx)
+                    {
+                        hitT = 0f;
+                        return false;
+                    }
+                }
+                else
+                {
+                    float inv = 1f / d;
+                    float t1 = (mn - o) * inv;
+                    float t2 = (mx - o) * inv;
+                    if (t1 > t2)
+                    {
+                        float tmp = t1;
+                        t1 = t2;
+                        t2 = tmp;
+                    }
+
+                    if (t1 > tMin) tMin = t1;
+                    if (t2 < tMax) tMax = t2;
+                    if (tMin > tMax)
+                    {
+                        hitT = 0f;
+                        return false;
+                    }
+                }
+            }
+
+            hitT = tMin;
+            return true;
         }
 
         /// <summary>Returns all active pieces cleanly back into their pools.</summary>

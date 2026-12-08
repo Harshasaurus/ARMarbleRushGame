@@ -47,6 +47,7 @@ namespace MarbleCraft.App
 
         private readonly PlacedPieceRecord[] _recordScratch = new PlacedPieceRecord[SimConstants.MaxBoardPieces];
         private readonly Vector3[] _peekSamples = new Vector3[PeekTrajectoryView.MaxDots];
+        private readonly BuildTouchInput _touchInput = new BuildTouchInput();
 
         private IArenaOrigin _activeOrigin;
         private ArenaMapper _mapper;
@@ -316,63 +317,25 @@ namespace MarbleCraft.App
                 return;
             }
 
-            bool hasTap = TryReadTapPosition(out Vector2 tapPos) && !IsPointerOverAnyUi(tapPos);
-            Vector2 aimScreenPos = hasTap ? tapPos : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            bool hasPointer = _touchInput.ReadPointer(null, IsPointerOverAnyUi, out Vector2 pointerPos, out bool hasTap);
+            Vector2 aimScreenPos = (hasPointer && !IsPointerOverAnyUi(pointerPos))
+                ? pointerPos
+                : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
 
             Ray ray = _arCamera.ScreenPointToRay(aimScreenPos);
-            if (!_mapper.TryRaycastLayerPlane(ray, _activeLayerY, out GridCoord cell))
-            {
-                _ghost.SetPose(default, 0, visible: false, GhostState.CyanValidStandalone);
-                return;
-            }
-
-            if (_eraseMode)
-            {
-                bool occupied = _matchLink.World.IsOccupied(cell);
-                _ghost.SetPose(cell, _activeRotStepsY, visible: true, occupied ? GhostState.MintValidConnected : GhostState.RedInvalid);
-                if (hasTap)
-                {
-                    _matchLink.SendRemovePiece((byte)cell.X, (byte)cell.Y, (byte)cell.Z, 1);
-                }
-
-                return;
-            }
-
-            ushort selected = _hud.SelectedPaletteIndex;
-            SocketSnapResult snap = SocketSnapAssist.Evaluate(
-                _matchLink.World,
-                _matchLink.Validator,
-                _matchLink.Specs,
-                selected,
-                cell,
+            BuildPlacementHelper.ExecuteBuildAtRay(
+                ray,
+                hasTap,
+                _mapper,
+                _piecePool,
+                _ghost,
+                _matchLink,
+                _hud,
+                _activeLayerY,
                 _activeRotStepsY,
-                1,
-                _autoSnapEnabled);
-
-            GhostState ghostState = !snap.IsValid
-                ? GhostState.RedInvalid
-                : (snap.LowSpeedWarning
-                    ? GhostState.AmberLowSpeedWarning
-                    : (snap.SnappedToSocket ? GhostState.MintValidConnected : GhostState.CyanValidStandalone));
-
-            _ghost.SetPose(snap.Origin, snap.RotStepsY, visible: true, ghostState);
-
-            if (hasTap)
-            {
-                byte flags = IsPortalSelected(selected) ? _portalChannel : (byte)0;
-                _matchLink.SendPlacePiece(new PlacePieceCommand(
-                    selected,
-                    (byte)snap.Origin.X,
-                    (byte)snap.Origin.Y,
-                    (byte)snap.Origin.Z,
-                    snap.RotStepsY,
-                    1,
-                    flags));
-                if (snap.IsValid && snap.LowSpeedWarning)
-                {
-                    _hud?.ShowToastMessage("LOW-SPEED LOOP WARNING: ADD BOOSTER!", 2.5f);
-                }
-            }
+                _portalChannel,
+                _autoSnapEnabled,
+                _eraseMode);
         }
 
         private void ActivateOriginMode(bool useMarker)
@@ -664,26 +627,6 @@ namespace MarbleCraft.App
             Vector2 panelPos = RuntimePanelUtils.ScreenToPanel(doc.rootVisualElement.panel, new Vector2(screenPos.x, Screen.height - screenPos.y));
             VisualElement picked = doc.rootVisualElement.panel.Pick(panelPos);
             return picked != null && picked.pickingMode == PickingMode.Position && !(picked is SafeAreaContainer);
-        }
-
-        private static bool TryReadTapPosition(out Vector2 screenPos)
-        {
-            Touchscreen touch = Touchscreen.current;
-            if (touch != null && touch.primaryTouch.press.wasPressedThisFrame)
-            {
-                screenPos = touch.primaryTouch.position.ReadValue();
-                return true;
-            }
-
-            Mouse mouse = Mouse.current;
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
-            {
-                screenPos = mouse.position.ReadValue();
-                return true;
-            }
-
-            screenPos = default;
-            return false;
         }
 
         private void HandleMenuRequested() => LoadSceneOnce(_mainMenuSceneName);

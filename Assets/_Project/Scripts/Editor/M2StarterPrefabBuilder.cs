@@ -79,9 +79,9 @@ namespace MarbleCraft.Editor
             var visRoot = new GameObject("ramp_gentle_Vis");
             try
             {
-                // 26.565 deg slope from (-0.5, 0.55) down to (+0.5, 0.05)
+                // 26.565 deg slope fitting strictly within [-0.50..+0.50] X bounds to avoid neighbor overlap
                 float angleDeg = -26.565f;
-                float length = 1.15f;
+                float length = 1.115f;
                 Vector3 center = new Vector3(0f, 0.275f, 0f);
                 Quaternion rot = Quaternion.Euler(0f, 0f, angleDeg);
 
@@ -103,10 +103,10 @@ namespace MarbleCraft.Editor
             var visRoot = new GameObject("ramp_steep_Vis");
             try
             {
-                // Smooth 5-segment concave Bezier chute from (-0.5, 1.55) down to (+0.5, 0.05)
-                Vector2 p0 = new Vector2(-0.5f, 1.55f);
+                // Smooth 5-segment concave Bezier chute trimmed cleanly inside [-0.50..+0.50] cell bounds
+                Vector2 p0 = new Vector2(-0.49f, 1.54f);
                 Vector2 p1 = new Vector2(0.02f, 0.22f);
-                Vector2 p2 = new Vector2(0.50f, 0.05f);
+                Vector2 p2 = new Vector2(0.49f, 0.05f);
 
                 const int segs = 5;
                 for (int i = 0; i < segs; i++)
@@ -116,7 +116,7 @@ namespace MarbleCraft.Editor
                     Vector2 a = EvalQuadratic(p0, p1, p2, t0);
                     Vector2 b = EvalQuadratic(p0, p1, p2, t1);
                     Vector2 delta = b - a;
-                    float len = delta.magnitude * 1.12f;
+                    float len = delta.magnitude * 1.05f;
                     float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
                     Vector2 mid = (a + b) * 0.5f;
                     Vector3 pos = new Vector3(mid.x, mid.y - 0.025f, 0f);

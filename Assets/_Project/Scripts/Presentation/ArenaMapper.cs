@@ -43,6 +43,13 @@ namespace MarbleCraft.Presentation
         public Vector3 SimToWorld(Vector3 simPos)
             => _arenaRoot != null ? _arenaRoot.TransformPoint(SimToArenaLocal(simPos)) : SimToArenaLocal(simPos);
 
+        /// <summary>Converts a Unity world position into canonical simulation space.</summary>
+        public Vector3 WorldToSim(Vector3 worldPos)
+        {
+            Vector3 local = _arenaRoot != null ? _arenaRoot.InverseTransformPoint(worldPos) : worldPos;
+            return new Vector3(local.x + SimConstants.GridX * 0.5f, local.y, local.z + SimConstants.GridZ * 0.5f);
+        }
+
         /// <summary>Maps a Unity world hit point and active Y slice into clamped canonical GridCoord.</summary>
         public GridCoord WorldToGridCell(Vector3 worldHit, int activeLayerY)
         {
@@ -55,17 +62,21 @@ namespace MarbleCraft.Presentation
 
         /// <summary>Zero-allocation raycast onto horizontal slice plane activeLayerY inside ArenaRoot.</summary>
         public bool TryRaycastLayerPlane(Ray worldRay, int activeLayerY, out GridCoord cell)
+            => TryRaycastLayerPlane(worldRay, activeLayerY, out cell, out _);
+
+        /// <summary>Zero-allocation raycast onto horizontal slice plane activeLayerY returning hit distance in world space.</summary>
+        public bool TryRaycastLayerPlane(Ray worldRay, int activeLayerY, out GridCoord cell, out float enterDistance)
         {
             Vector3 planeOrigin = SimToWorld(new Vector3(SimConstants.GridX * 0.5f, activeLayerY, SimConstants.GridZ * 0.5f));
             Vector3 planeNormal = _arenaRoot != null ? _arenaRoot.up : Vector3.up;
             var plane = new Plane(planeNormal, planeOrigin);
-            if (!plane.Raycast(worldRay, out float enter) || enter <= 0f)
+            if (!plane.Raycast(worldRay, out enterDistance) || enterDistance <= 0f)
             {
                 cell = default;
                 return false;
             }
 
-            Vector3 hitPoint = worldRay.GetPoint(enter);
+            Vector3 hitPoint = worldRay.GetPoint(enterDistance);
             Vector3 local = _arenaRoot != null ? _arenaRoot.InverseTransformPoint(hitPoint) : hitPoint;
             int gx = Mathf.FloorToInt(local.x + SimConstants.GridX * 0.5f);
             int gz = Mathf.FloorToInt(local.z + SimConstants.GridZ * 0.5f);

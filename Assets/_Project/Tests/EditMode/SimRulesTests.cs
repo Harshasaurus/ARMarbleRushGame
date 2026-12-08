@@ -256,5 +256,24 @@ namespace MarbleCraft.Tests.EditMode
             forfeitRunner.Step(SimConstants.PauseForfeitTimeoutSec + 0.1f);
             Assert.AreEqual(MatchPhase.MatchEnded, forfeitRunner.Phase);
         }
+
+        [Test]
+        public void Loop360_OccupiesCorkscrewDepthCells_PreventingAdjacentOverlaps()
+        {
+            var world = new GridWorld(GameMode.SharedChaos, 300);
+            var validator = new PlacementValidator(world, _specs);
+
+            // loop_360 (index 6) occupies 2x3x2: X in [6..7], Y in [0..2], Z in [4..5] at rot=0
+            Assert.IsTrue(validator.TryPlace(6, new GridCoord(6, 0, 4), 0, 1, 0, MatchPhase.BuildPhase).Accepted);
+            Assert.IsTrue(world.IsOccupied(new GridCoord(7, 2, 5)));
+
+            // Adjacent +Z overhang cell (6, 0, 5) must reject overlap cleanly
+            PlacementResult sideOverlap = validator.TryPlace(0, new GridCoord(6, 0, 5), 0, 1, 0, MatchPhase.BuildPhase);
+            Assert.IsFalse(sideOverlap.Accepted);
+            Assert.AreEqual(RejectReason.CellOccupied, sideOverlap.Reason);
+
+            // Non-overlapping exit after X=7 is still accepted
+            Assert.IsTrue(validator.TryPlace(0, new GridCoord(8, 0, 4), 0, 1, 0, MatchPhase.BuildPhase).Accepted);
+        }
     }
 }

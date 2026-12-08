@@ -6,9 +6,12 @@ namespace MarbleCraft.Presentation
     /// <summary>Holographic cell cursor preview rendered at Arena-Local coordinates during BuildPhase.</summary>
     public sealed class GhostPreview
     {
+        private const int MaxPreviewCells = 16;
+
         private readonly ArenaMapper _mapper;
         private readonly GameObject _box;
         private readonly Material _material;
+        private readonly GameObject[] _extraCells = new GameObject[MaxPreviewCells];
 
         private static readonly Color MintValidColor = new Color(0.10f, 0.92f, 0.74f, 0.48f);
         private static readonly Color CyanStandaloneColor = new Color(0.15f, 0.85f, 0.96f, 0.44f);
@@ -71,7 +74,61 @@ namespace MarbleCraft.Presentation
             arrow.transform.localScale = new Vector3(0.36f, 0.32f, 0.26f);
             arrow.GetComponent<Renderer>().sharedMaterial = _material;
 
+            for (int i = 0; i < MaxPreviewCells; i++)
+            {
+                GameObject extra = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                extra.name = $"BuildGhostCell_{i}";
+                Collider extraCol = extra.GetComponent<Collider>();
+                if (extraCol != null)
+                {
+                    Object.Destroy(extraCol);
+                }
+
+                extra.transform.SetParent(_box.transform, false);
+                extra.transform.localScale = Vector3.one;
+                extra.GetComponent<Renderer>().sharedMaterial = _material;
+                extra.SetActive(false);
+                _extraCells[i] = extra;
+            }
+
             _box.SetActive(false);
+        }
+
+        /// <summary>Updates cursor cell position, full multi-cell footprint, rotation, and 4-state GDD color without heap allocations.</summary>
+        public void SetPose(in PieceSpec spec, GridCoord cell, byte rotStepsY, bool visible, GhostState state)
+        {
+            SetPose(cell, rotStepsY, visible, state);
+            if (!visible)
+            {
+                return;
+            }
+
+            GridOffset[] offsets = spec.IsValid ? spec.OccupiedOffsets : null;
+            int activeExtras = 0;
+            if (offsets != null)
+            {
+                for (int i = 0; i < offsets.Length && activeExtras < MaxPreviewCells; i++)
+                {
+                    GridOffset off = offsets[i];
+                    if (off.X == 0 && off.Y == 0 && off.Z == 0)
+                    {
+                        continue;
+                    }
+
+                    GameObject extra = _extraCells[activeExtras++];
+                    // _box has scale (0.94, 0.30, 0.94) so divide offset by box localScale to align cleanly in grid steps
+                    extra.transform.localPosition = new Vector3(off.X / 0.94f, off.Y / 0.30f, off.Z / 0.94f);
+                    extra.SetActive(true);
+                }
+            }
+
+            for (int i = activeExtras; i < MaxPreviewCells; i++)
+            {
+                if (_extraCells[i].activeSelf)
+                {
+                    _extraCells[i].SetActive(false);
+                }
+            }
         }
 
         /// <summary>Updates cursor cell position, rotation, and 4-state GDD color without heap allocations.</summary>
@@ -82,6 +139,14 @@ namespace MarbleCraft.Presentation
                 if (_box.activeSelf)
                 {
                     _box.SetActive(false);
+                }
+
+                for (int i = 0; i < MaxPreviewCells; i++)
+                {
+                    if (_extraCells[i].activeSelf)
+                    {
+                        _extraCells[i].SetActive(false);
+                    }
                 }
 
                 return;

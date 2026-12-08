@@ -18,14 +18,30 @@ namespace MarbleCraft.App
         private bool _dragging;
         private Vector2 _lastPointerPos;
         private float _lastPinchDist;
+        private Vector2 _lastTouchMid;
+        private float _multiTouchCooldownUntil = -1f;
+
+        /// <summary>True while user is actively orbiting/zooming with mouse drag or 2+ fingers.</summary>
+        public bool IsInteracting { get; private set; }
+
+        /// <summary>True during or immediately after a multi-touch camera gesture.</summary>
+        public bool IsMultiTouchActive => Time.unscaledTime < _multiTouchCooldownUntil;
 
         private void OnEnable()
         {
             ApplyPose();
         }
 
+        private void OnDisable()
+        {
+            _dragging = false;
+            _lastPinchDist = 0f;
+            IsInteracting = false;
+        }
+
         private void LateUpdate()
         {
+            bool interactingThisFrame = false;
             Mouse mouse = Mouse.current;
             if (mouse != null)
             {
@@ -41,6 +57,7 @@ namespace MarbleCraft.App
 
                 if (_dragging)
                 {
+                    interactingThisFrame = true;
                     Vector2 curr = mouse.position.ReadValue();
                     Vector2 delta = curr - _lastPointerPos;
                     _lastPointerPos = curr;
@@ -56,33 +73,58 @@ namespace MarbleCraft.App
             }
 
             Touchscreen touch = Touchscreen.current;
-            if (touch != null && touch.touches.Count >= 2 &&
-                touch.touches[0].press.isPressed && touch.touches[1].press.isPressed)
+            if (touch != null)
             {
-                Vector2 p0 = touch.touches[0].position.ReadValue();
-                Vector2 p1 = touch.touches[1].position.ReadValue();
-                Vector2 mid = (p0 + p1) * 0.5f;
-                float pinchDist = Vector2.Distance(p0, p1);
-
-                if (_lastPinchDist > 0.01f)
+                var touches = touch.touches;
+                int firstIdx = -1;
+                int secondIdx = -1;
+                for (int i = 0; i < touches.Count; i++)
                 {
-                    Vector2 d0 = touch.touches[0].delta.ReadValue();
-                    Vector2 d1 = touch.touches[1].delta.ReadValue();
-                    Vector2 midDelta = (d0 + d1) * 0.5f;
-                    _yawDeg += midDelta.x * (_orbitSensitivity * 0.7f);
-                    _pitchDeg = Mathf.Clamp(_pitchDeg - midDelta.y * (_orbitSensitivity * 0.7f), 16f, 80f);
-
-                    float pinchDelta = pinchDist - _lastPinchDist;
-                    _distance = Mathf.Clamp(_distance - pinchDelta * 0.0015f, _minDistance, _maxDistance);
+                    if (touches[i].press.isPressed)
+                    {
+                        if (firstIdx < 0) firstIdx = i;
+                        else if (secondIdx < 0)
+                        {
+                            secondIdx = i;
+                            break;
+                        }
+                    }
                 }
 
-                _lastPinchDist = pinchDist;
-                _ = mid;
+                if (secondIdx >= 0)
+                {
+                    interactingThisFrame = true;
+                    _multiTouchCooldownUntil = Time.unscaledTime + 0.16f;
+
+                    Vector2 p0 = touches[firstIdx].position.ReadValue();
+                    Vector2 p1 = touches[secondIdx].position.ReadValue();
+                    Vector2 mid = (p0 + p1) * 0.5f;
+                    float pinchDist = Vector2.Distance(p0, p1);
+
+                    if (_lastPinchDist > 0.01f)
+                    {
+                        Vector2 midDelta = mid - _lastTouchMid;
+                        _yawDeg += midDelta.x * (_orbitSensitivity * 0.55f);
+                        _pitchDeg = Mathf.Clamp(_pitchDeg - midDelta.y * (_orbitSensitivity * 0.55f), 16f, 80f);
+
+                        float pinchDelta = pinchDist - _lastPinchDist;
+                        _distance = Mathf.Clamp(_distance - pinchDelta * 0.0014f, _minDistance, _maxDistance);
+                    }
+
+                    _lastPinchDist = pinchDist;
+                    _lastTouchMid = mid;
+                }
+                else
+                {
+                    _lastPinchDist = 0f;
+                }
             }
             else
             {
                 _lastPinchDist = 0f;
             }
+
+            IsInteracting = interactingThisFrame;
 
             Keyboard kb = Keyboard.current;
             if (kb != null)

@@ -26,6 +26,7 @@ namespace MarbleCraft.App
 
         private readonly PlacedPieceRecord[] _recordScratch = new PlacedPieceRecord[SimConstants.MaxBoardPieces];
         private readonly Vector3[] _peekSamples = new Vector3[PeekTrajectoryView.MaxDots];
+        private readonly BuildTouchInput _touchInput = new BuildTouchInput();
 
         private IArenaOrigin _origin;
         private ArenaMapper _mapper;
@@ -33,6 +34,8 @@ namespace MarbleCraft.App
         private MarbleViewPool _marblePool;
         private GhostPreview _ghost;
         private PeekTrajectoryView _peekView;
+        private OrbitCameraRig _orbitRig;
+        private LineRenderer _layerSliceOutline;
         private LocalMatchLink _matchLink;
         private MatchHudPresenter _hud;
         private TrackCodeModalController _codeModal;
@@ -60,6 +63,8 @@ namespace MarbleCraft.App
             ISettingsService settings = new SettingsService();
             _origin = new FixedPoseOrigin();
             _mapper = new ArenaMapper(_arenaRoot, settings.RenderScale);
+            _orbitRig = _mainCamera != null ? _mainCamera.GetComponent<OrbitCameraRig>() : null;
+            _layerSliceOutline = BuildPlacementHelper.CreateLayerSliceOutline(_arenaRoot);
             _piecePool = new PieceViewPool(_mapper, _arenaRoot);
             _piecePool.Initialize(_registry, prewarmPerPiece: 6);
             _marblePool = new MarbleViewPool(_mapper, _arenaRoot);
@@ -197,14 +202,20 @@ namespace MarbleCraft.App
 
         private void UpdateBuildPointer(bool isBuild)
         {
+            BuildPlacementHelper.UpdateLayerSliceOutline(
+                _layerSliceOutline,
+                _activeLayerY,
+                isBuild && (_codeModal == null || !_codeModal.IsOpen));
+
             if (!isBuild || (_codeModal != null && _codeModal.IsOpen))
             {
                 _ghost.SetPose(default, 0, visible: false, GhostState.CyanValidStandalone);
                 return;
             }
 
-            if (!TryReadPointer(out Vector2 screenPos, out bool pressedThisFrame))
+            if (!_touchInput.ReadPointer(_orbitRig, IsPointerOverUi, out Vector2 screenPos, out bool pressedThisFrame))
             {
+                _ghost.SetPose(default, 0, visible: false, GhostState.CyanValidStandalone);
                 return;
             }
 
@@ -215,83 +226,19 @@ namespace MarbleCraft.App
             }
 
             Ray ray = _mainCamera.ScreenPointToRay(screenPos);
-            if (!_mapper.TryRaycastLayerPlane(ray, _activeLayerY, out GridCoord cell))
-            {
-                _ghost.SetPose(default, 0, visible: false, GhostState.CyanValidStandalone);
-                return;
-            }
-
-            if (_eraseMode)
-            {
-                bool occupied = _matchLink.World.IsOccupied(cell);
-                _ghost.SetPose(cell, _activeRotStepsY, visible: true, occupied ? GhostState.MintValidConnected : GhostState.RedInvalid);
-                if (pressedThisFrame)
-                {
-                    _matchLink.SendRemovePiece((byte)cell.X, (byte)cell.Y, (byte)cell.Z, 1);
-                }
-
-                return;
-            }
-
-            ushort selected = _hud.SelectedPaletteIndex;
-            SocketSnapResult snap = SocketSnapAssist.Evaluate(
-                _matchLink.World,
-                _matchLink.Validator,
-                _matchLink.Specs,
-                selected,
-                cell,
+            BuildPlacementHelper.ExecuteBuildAtRay(
+                ray,
+                pressedThisFrame,
+                _mapper,
+                _piecePool,
+                _ghost,
+                _matchLink,
+                _hud,
+                _activeLayerY,
                 _activeRotStepsY,
-                1,
-                _autoSnapEnabled);
-
-            GhostState ghostState = !snap.IsValid
-                ? GhostState.RedInvalid
-                : (snap.LowSpeedWarning
-                    ? GhostState.AmberLowSpeedWarning
-                    : (snap.SnappedToSocket ? GhostState.MintValidConnected : GhostState.CyanValidStandalone));
-
-            _ghost.SetPose(snap.Origin, snap.RotStepsY, visible: true, ghostState);
-
-            if (pressedThisFrame)
-            {
-                byte flags = IsPortalSelected(selected) ? _portalChannel : (byte)0;
-                var cmd = new PlacePieceCommand(
-                    selected,
-                    (byte)snap.Origin.X,
-                    (byte)snap.Origin.Y,
-                    (byte)snap.Origin.Z,
-                    snap.RotStepsY,
-                    1,
-                    flags);
-                _matchLink.SendPlacePiece(cmd);
-                if (snap.IsValid && snap.LowSpeedWarning)
-                {
-                    _hud.ShowToastMessage("LOW-SPEED LOOP WARNING: ADD BOOSTER!", 2.5f);
-                }
-            }
-        }
-
-        private static bool TryReadPointer(out Vector2 screenPos, out bool pressedThisFrame)
-        {
-            Touchscreen touch = Touchscreen.current;
-            if (touch != null && touch.primaryTouch.press.isPressed)
-            {
-                screenPos = touch.primaryTouch.position.ReadValue();
-                pressedThisFrame = touch.primaryTouch.press.wasPressedThisFrame;
-                return true;
-            }
-
-            Mouse mouse = Mouse.current;
-            if (mouse != null)
-            {
-                screenPos = mouse.position.ReadValue();
-                pressedThisFrame = mouse.leftButton.wasPressedThisFrame;
-                return true;
-            }
-
-            screenPos = default;
-            pressedThisFrame = false;
-            return false;
+                _portalChannel,
+                _autoSnapEnabled,
+                _eraseMode);
         }
 
         private bool IsPointerOverUi(Vector2 screenPos)

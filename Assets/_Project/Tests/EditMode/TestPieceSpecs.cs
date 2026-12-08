@@ -11,11 +11,11 @@ namespace MarbleCraft.Tests.EditMode
             GridOffset[] single = { new GridOffset(0, 0, 0) };
             GridOffset[] span2X = { new GridOffset(0, 0, 0), new GridOffset(1, 0, 0) };
             GridOffset[] tall2Y = { new GridOffset(0, 0, 0), new GridOffset(0, 1, 0) };
-            GridOffset[] loop2X3Y =
+            GridOffset[] loop2X3Y2Z =
             {
-                new GridOffset(0, 0, 0), new GridOffset(1, 0, 0),
-                new GridOffset(0, 1, 0), new GridOffset(1, 1, 0),
-                new GridOffset(0, 2, 0), new GridOffset(1, 2, 0)
+                new GridOffset(0, 0, 0), new GridOffset(1, 0, 0), new GridOffset(0, 0, 1), new GridOffset(1, 0, 1),
+                new GridOffset(0, 1, 0), new GridOffset(1, 1, 0), new GridOffset(0, 1, 1), new GridOffset(1, 1, 1),
+                new GridOffset(0, 2, 0), new GridOffset(1, 2, 0), new GridOffset(0, 2, 1), new GridOffset(1, 2, 1)
             };
             GridOffset[] funnel2X2X2 =
             {
@@ -49,7 +49,7 @@ namespace MarbleCraft.Tests.EditMode
                 }),
                 new PieceSpec(4, "riser_pillar", PieceCategory.Structural, 3, 0, single, Array.Empty<SocketDef>()),
                 new PieceSpec(5, "booster_em", PieceCategory.Kinetic, 18, 0, single, straight),
-                new PieceSpec(6, "loop_360", PieceCategory.Kinetic, 22, 0, loop2X3Y, new[]
+                new PieceSpec(6, "loop_360", PieceCategory.Kinetic, 22, 0, loop2X3Y2Z, new[]
                 {
                     new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true),
                     new SocketDef(new GridOffset(1, 0, 0), SocketMask.PosX, false)

@@ -269,11 +269,11 @@ namespace DotNetSimCheck
             GridOffset[] single = { new GridOffset(0, 0, 0) };
             GridOffset[] span2X = { new GridOffset(0, 0, 0), new GridOffset(1, 0, 0) };
             GridOffset[] tall2Y = { new GridOffset(0, 0, 0), new GridOffset(0, 1, 0) };
-            GridOffset[] loop2X3Y =
+            GridOffset[] loop2X3Y2Z =
             {
-                new GridOffset(0, 0, 0), new GridOffset(1, 0, 0),
-                new GridOffset(0, 1, 0), new GridOffset(1, 1, 0),
-                new GridOffset(0, 2, 0), new GridOffset(1, 2, 0)
+                new GridOffset(0, 0, 0), new GridOffset(1, 0, 0), new GridOffset(0, 0, 1), new GridOffset(1, 0, 1),
+                new GridOffset(0, 1, 0), new GridOffset(1, 1, 0), new GridOffset(0, 1, 1), new GridOffset(1, 1, 1),
+                new GridOffset(0, 2, 0), new GridOffset(1, 2, 0), new GridOffset(0, 2, 1), new GridOffset(1, 2, 1)
             };
             GridOffset[] funnel2X2X2 =
             {
@@ -293,7 +293,7 @@ namespace DotNetSimCheck
                 new PieceSpec(3, "bridge_flat_2", PieceCategory.Structural, 8, 0, span2X, new[] { new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true), new SocketDef(new GridOffset(1, 0, 0), SocketMask.PosX, false) }),
                 new PieceSpec(4, "riser_pillar", PieceCategory.Structural, 3, 0, single, Array.Empty<SocketDef>()),
                 new PieceSpec(5, "booster_em", PieceCategory.Kinetic, 18, 0, single, straight),
-                new PieceSpec(6, "loop_360", PieceCategory.Kinetic, 22, 0, loop2X3Y, new[] { new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true), new SocketDef(new GridOffset(1, 0, 0), SocketMask.PosX, false) }),
+                new PieceSpec(6, "loop_360", PieceCategory.Kinetic, 22, 0, loop2X3Y2Z, new[] { new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true), new SocketDef(new GridOffset(1, 0, 0), SocketMask.PosX, false) }),
                 new PieceSpec(7, "jump_spring", PieceCategory.Kinetic, 14, 0, single, new[] { new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true), new SocketDef(new GridOffset(0, 0, 0), SocketMask.PosX, false, deltaY: 1) }),
                 new PieceSpec(8, "funnel_spiral", PieceCategory.Kinetic, 20, 0, funnel2X2X2, new[]
                 {

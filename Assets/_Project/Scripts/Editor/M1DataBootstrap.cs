@@ -202,11 +202,11 @@ namespace MarbleCraft.Editor
             Vector3Int[] single = { Vector3Int.zero };
             Vector3Int[] span2X = { Vector3Int.zero, new Vector3Int(1, 0, 0) };
             Vector3Int[] tall2Y = { Vector3Int.zero, new Vector3Int(0, 1, 0) };
-            Vector3Int[] loop2X3Y =
+            Vector3Int[] loop2X3Y2Z =
             {
-                new Vector3Int(0, 0, 0), new Vector3Int(1, 0, 0),
-                new Vector3Int(0, 1, 0), new Vector3Int(1, 1, 0),
-                new Vector3Int(0, 2, 0), new Vector3Int(1, 2, 0)
+                new Vector3Int(0, 0, 0), new Vector3Int(1, 0, 0), new Vector3Int(0, 0, 1), new Vector3Int(1, 0, 1),
+                new Vector3Int(0, 1, 0), new Vector3Int(1, 1, 0), new Vector3Int(0, 1, 1), new Vector3Int(1, 1, 1),
+                new Vector3Int(0, 2, 0), new Vector3Int(1, 2, 0), new Vector3Int(0, 2, 1), new Vector3Int(1, 2, 1)
             };
             Vector3Int[] funnel2X2X2 =
             {
@@ -240,7 +240,7 @@ namespace MarbleCraft.Editor
                 }),
                 new Blueprint(4, "riser_pillar", "Support Pillar", PieceCategory.Structural, 3, 0, single, System.Array.Empty<SocketAuthoring>()),
                 new Blueprint(5, "booster_em", "EM Booster Pad", PieceCategory.Kinetic, 18, 0, single, straightSockets),
-                new Blueprint(6, "loop_360", "360 Loop", PieceCategory.Kinetic, 22, 0, loop2X3Y, new[]
+                new Blueprint(6, "loop_360", "360 Loop", PieceCategory.Kinetic, 22, 0, loop2X3Y2Z, new[]
                 {
                     new SocketAuthoring { CellOffset = Vector3Int.zero, Face = SocketMask.NegX, IsEntry = true },
                     new SocketAuthoring { CellOffset = new Vector3Int(1, 0, 0), Face = SocketMask.PosX, IsEntry = false }

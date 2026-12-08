@@ -244,15 +244,7 @@ namespace MarbleCraft.Net
         /// <summary>Clears all placed pieces owned by any player/preset and resets undo history.</summary>
         public void SendClearBoard(ushort restoredKp = SimConstants.DefaultStartingKp)
         {
-            int count = _world.CopyActiveRecordsTo(_recordScratch);
-            for (int i = 0; i < count; i++)
-            {
-                PlacedPieceRecord rec = _recordScratch[i];
-                _validator.TryRemove(rec.Origin, rec.OwnerSlot, _runner.Phase);
-            }
-
-            _world.SetOwnerKp(1, restoredKp);
-            _world.SetOwnerKp(2, restoredKp);
+            _world.Reset(_runner.Mode, restoredKp);
             _undoHistory.Clear();
             EventReceived?.Invoke(new MatchEvent(MatchEventKind.BoardSynchronized, _runner.Phase));
             PublishBuildState();
@@ -268,16 +260,8 @@ namespace MarbleCraft.Net
                 return false;
             }
 
-            int existing = _world.CopyActiveRecordsTo(_recordScratch);
-            for (int i = 0; i < existing; i++)
-            {
-                PlacedPieceRecord rec = _recordScratch[i];
-                _validator.TryRemove(rec.Origin, rec.OwnerSlot, _runner.Phase);
-            }
-
             ushort budget = data.BudgetKp > 0 ? data.BudgetKp : (ushort)SimConstants.DefaultStartingKp;
-            _world.SetOwnerKp(1, budget);
-            _world.SetOwnerKp(2, budget);
+            _world.Reset(_runner.Mode, budget);
             _undoHistory.Clear();
 
             for (int i = 0; i < data.Pieces.Length; i++)
