@@ -22,5 +22,5 @@ dotnet run --project tools/DotNetSimCheck/DotNetSimCheck.csproj --configuration 
 ## Opening in Unity 6 (`6000.3.28f1`)
 1. Open `D:\Unity\MarbleCraft-AR` in **Unity `6000.3.28f1`**.
 2. Use **Tools -> MarbleCraft -> M0..M5** menu items (`M0ProjectBootstrap` / `M1DataBootstrap` / `M2SceneBootstrap.SetupM3Project` / `M4SceneBootstrap.SetupM4Project` / `M5SceneBootstrap.SetupM5Project`) to regenerate scenes (`Boot`, `MainMenu`, `Lobby`, `Match_AR`, `Match_Flat`, `TrackEditor`).
-3. Run **Window -> General -> Test Runner -> EditMode** (`31/31`) and **PlayMode** (`25/25`) plus `DotNetSimCheck` (`7/7`) to confirm all M0–M5 checks pass.
+3. Run **Window -> General -> Test Runner -> EditMode** (`31/31`) and **PlayMode** (`26/26`) plus `DotNetSimCheck` (`7/7`) to confirm all M0–M5 checks pass.
 4. Use **Tools -> MarbleCraft -> M5 -> Build Android APK (M5)** to generate `Builds/MarbleCraftAR-M5.apk` and install on an ARCore Android phone via USB (`adb install -r`).

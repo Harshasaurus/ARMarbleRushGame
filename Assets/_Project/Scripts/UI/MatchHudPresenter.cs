@@ -366,6 +366,9 @@ namespace MarbleCraft.UI
                 case MatchPhase.RacePhase:
                     _phaseLabel.text = RaceElapsedStrings[sec];
                     break;
+                case MatchPhase.Paused:
+                    _phaseLabel.text = "PAUSED · PEER LEFT";
+                    break;
                 case MatchPhase.MatchEnded:
                     _phaseLabel.text = "MATCH ENDED";
                     break;

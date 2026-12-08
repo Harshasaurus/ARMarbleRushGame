@@ -64,6 +64,7 @@ namespace MarbleCraft.Net
         {
             if (ActiveSession != null)
             {
+                ActiveSession.SendPeerLeavingNotice();
                 ActiveSession.Dispose();
                 ActiveSession = null;
             }

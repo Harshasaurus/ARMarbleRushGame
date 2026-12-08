@@ -146,6 +146,7 @@ namespace MarbleCraft.App
             _matchLink.EventReceived += HandleMatchEvent;
             _matchLink.BuildStateReceived += HandleBuildState;
             _matchLink.SnapshotReceived += HandleRaceSnapshots;
+            _matchLink.PeerDisconnectedNotice += HandlePeerDisconnectedNotice;
 
             if (_calibrationUiDocument != null && _calibrationUiDocument.rootVisualElement != null)
             {
@@ -287,6 +288,7 @@ namespace MarbleCraft.App
                 _matchLink.EventReceived -= HandleMatchEvent;
                 _matchLink.BuildStateReceived -= HandleBuildState;
                 _matchLink.SnapshotReceived -= HandleRaceSnapshots;
+                _matchLink.PeerDisconnectedNotice -= HandlePeerDisconnectedNotice;
                 if (_ownsSession)
                 {
                     _matchLink.Dispose();
@@ -521,12 +523,28 @@ namespace MarbleCraft.App
                     {
                         _marblePool?.HideAll();
                         _dirtyVisualSync = true;
+                        RefreshTrackingBanner();
+                    }
+                    else if (evt.Phase == MatchPhase.RacePhase)
+                    {
+                        RefreshTrackingBanner();
+                    }
+                    else if (evt.Phase == MatchPhase.Paused && (_trackingMonitor == null || !_trackingMonitor.IsPausedForTrackingLoss))
+                    {
+                        _hud?.SetTrackingBanner("OPPONENT DISCONNECTED — MATCH PAUSED", true);
                     }
                     break;
                 case MatchEventKind.MatchCompleted:
                     _hud?.ShowResult(evt.WinnerSlot, evt.IsPhotoFinishDraw, evt.ElapsedTimeSec);
                     break;
             }
+        }
+
+        private void HandlePeerDisconnectedNotice(string message)
+        {
+            _calibPresenter?.ShowCoachingMessage(message);
+            _hud?.SetTrackingBanner(message, true);
+            _hud?.ShowToastMessage(message, 4.5f);
         }
 
         private void HandleBuildState(BuildStateSync sync)

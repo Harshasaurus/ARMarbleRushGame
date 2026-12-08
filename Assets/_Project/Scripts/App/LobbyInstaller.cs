@@ -25,6 +25,7 @@ namespace MarbleCraft.App
         private float _beaconAccum;
         private bool _launchingMatch;
         private bool _isLoadingScene;
+        private string _stickyNotice;
 
         private void OnEnable()
         {
@@ -75,6 +76,7 @@ namespace MarbleCraft.App
             {
                 _session.LobbyStateChanged -= HandleLobbyStateChanged;
                 _session.MatchSceneLaunchRequested -= HandleMatchSceneLaunchRequested;
+                _session.PeerDisconnectedNotice -= HandlePeerDisconnectedNotice;
             }
 
             _lanDiscovery?.Dispose();
@@ -117,9 +119,11 @@ namespace MarbleCraft.App
 
         private void HandleHostRequested(string roomName, GameMode mode, bool isArTabletop, ushort port)
         {
+            _stickyNotice = null;
             _session = MultiplayerSessionContext.CreateOrAttachPersistentSession(_registry, _matchConfig);
             _session.LobbyStateChanged += HandleLobbyStateChanged;
             _session.MatchSceneLaunchRequested += HandleMatchSceneLaunchRequested;
+            _session.PeerDisconnectedNotice += HandlePeerDisconnectedNotice;
 
             string localIp = LanRoomDiscovery.GetBestLocalIPv4();
             bool ok = _session.StartHost(localIp, port, mode, isArTabletop, roomName);
@@ -141,17 +145,25 @@ namespace MarbleCraft.App
                 return;
             }
 
-            _lanDiscovery?.StopListening();
             _lanDiscovery?.StartBroadcasting();
+            _lanDiscovery?.SetHostedRoomInfo(
+                roomName,
+                localIp,
+                port,
+                (byte)mode,
+                isArTabletop,
+                1);
             _beaconAccum = 1.0f; // Send immediate LAN beacon on next Update
             HandleLobbyStateChanged(_session.RoomState);
         }
 
         private void HandleJoinRequested(string ip, ushort port)
         {
+            _stickyNotice = null;
             _session = MultiplayerSessionContext.CreateOrAttachPersistentSession(_registry, _matchConfig);
             _session.LobbyStateChanged += HandleLobbyStateChanged;
             _session.MatchSceneLaunchRequested += HandleMatchSceneLaunchRequested;
+            _session.PeerDisconnectedNotice += HandlePeerDisconnectedNotice;
 
             bool ok = _session.StartClient(ip, port);
             if (!ok)
@@ -251,11 +263,13 @@ namespace MarbleCraft.App
 
         private void HandleLeaveRequested()
         {
+            _stickyNotice = null;
             _launchingMatch = false;
             if (_session != null)
             {
                 _session.LobbyStateChanged -= HandleLobbyStateChanged;
                 _session.MatchSceneLaunchRequested -= HandleMatchSceneLaunchRequested;
+                _session.PeerDisconnectedNotice -= HandlePeerDisconnectedNotice;
             }
 
             MultiplayerSessionContext.ClearAndDispose();
@@ -288,9 +302,27 @@ namespace MarbleCraft.App
             }
 
             bool isHost = _session.IsHostSession;
-            string status = isHost
-                ? (state.GuestConnected ? "GUEST JOINED · PRESS START MATCH" : $"HOSTING ON {state.HostIp}:{state.Port}")
-                : (_session.IsConnected ? "CONNECTED TO HOST · PRESS READY" : "CONNECTING...");
+            if (isHost)
+            {
+                if (state.GuestConnected)
+                {
+                    _stickyNotice = null;
+                }
+
+                _lanDiscovery?.SetHostedRoomInfo(
+                    state.RoomName,
+                    state.HostIp,
+                    state.Port,
+                    (byte)state.Mode,
+                    state.IsArTabletop,
+                    (byte)(state.GuestConnected ? 2 : 1));
+            }
+
+            string status = !string.IsNullOrEmpty(_stickyNotice)
+                ? _stickyNotice
+                : (isHost
+                    ? (state.GuestConnected ? "GUEST JOINED · PRESS START MATCH" : $"HOSTING ON {state.HostIp}:{state.Port}")
+                    : (_session.IsConnected ? "CONNECTED TO HOST · PRESS READY" : "CONNECTING..."));
 
             _presenter.ApplyRoomState(
                 inSession: true,
@@ -303,6 +335,42 @@ namespace MarbleCraft.App
                 hostIp: state.HostIp,
                 port: state.Port,
                 statusText: status);
+        }
+
+        private void HandlePeerDisconnectedNotice(string message)
+        {
+            if (_session == null)
+            {
+                return;
+            }
+
+            if (_session.IsHostSession)
+            {
+                _stickyNotice = message;
+                HandleLobbyStateChanged(_session.RoomState);
+                return;
+            }
+
+            _session.LobbyStateChanged -= HandleLobbyStateChanged;
+            _session.MatchSceneLaunchRequested -= HandleMatchSceneLaunchRequested;
+            _session.PeerDisconnectedNotice -= HandlePeerDisconnectedNotice;
+            MultiplayerSessionContext.ClearAndDispose();
+            _session = null;
+
+            _lanDiscovery?.StopBroadcasting();
+            _lanDiscovery?.StartListening();
+
+            _presenter?.ApplyRoomState(
+                inSession: false,
+                isHost: false,
+                guestConnected: false,
+                hostReady: false,
+                guestReady: false,
+                mode: _presenter != null ? _presenter.SelectedMode : GameMode.Duel,
+                isArTabletop: _presenter != null && _presenter.SelectedArTabletop,
+                hostIp: LanRoomDiscovery.GetBestLocalIPv4(),
+                port: NetcodeMatchLink.DefaultPort,
+                statusText: message);
         }
 
         private void RefreshLanRoomList()

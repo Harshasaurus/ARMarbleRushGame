@@ -155,6 +155,47 @@ namespace MarbleCraft.Tests.PlayMode
             Assert.GreaterOrEqual(snapshotMarbles, 2, "Duel race should stream marbles for both P1 and P2.");
         }
 
+        [UnityTest]
+        public IEnumerator Ngo2PeerLeave_NotifiesRemainingPlayer_Immediately()
+        {
+            _hostGo = CreateNetObject("TestHostLeaveNM", out NetworkManager hostNm);
+            _clientGo = CreateNetObject("TestClientLeaveNM", out NetworkManager clientNm);
+
+            _hostLink = new NetcodeMatchLink(hostNm, _registry, _config);
+            _clientLink = new NetcodeMatchLink(clientNm, _registry, _config);
+
+            string hostNotice = null;
+            _hostLink.PeerDisconnectedNotice += msg => hostNotice = msg;
+
+            const ushort testPort = 7793;
+            Assert.IsTrue(_hostLink.StartHost("127.0.0.1", testPort, GameMode.Duel, isArTabletop: false, "LEAVE TEST"));
+            Assert.IsTrue(_clientLink.StartClient("127.0.0.1", testPort));
+
+            float waitTimeout = 4.0f;
+            while (waitTimeout > 0f && (!_hostLink.RoomState.GuestConnected || !_clientLink.IsConnected))
+            {
+                waitTimeout -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            Assert.IsTrue(_hostLink.RoomState.GuestConnected);
+            _hostLink.HostLaunchMatchScene();
+            yield return WaitSeconds(0.15f);
+
+            // Guest leaves cleanly -> Host receives immediate notice & pauses
+            _clientLink.Dispose();
+
+            float noticeTimeout = 2.0f;
+            while (noticeTimeout > 0f && string.IsNullOrEmpty(hostNotice))
+            {
+                noticeTimeout -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            Assert.IsFalse(string.IsNullOrEmpty(hostNotice), "Host must be notified when Guest leaves.");
+            Assert.AreEqual(MatchPhase.Paused, _hostLink.StateRunner.Phase);
+        }
+
         [Test]
         public void LocalMatchLink_PeerDisconnected_PausesMatchDuringReconnectWindow()
         {

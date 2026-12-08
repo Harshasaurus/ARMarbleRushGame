@@ -54,6 +54,9 @@ namespace MarbleCraft.Net
         /// <inheritdoc />
         public event Action<BuildStateSync> BuildStateReceived;
 
+        /// <inheritdoc />
+        public event Action<string> PeerDisconnectedNotice;
+
         /// <summary>Initializes an offline local match link with baked rules and isolated 50 Hz PhysicsScene.</summary>
         public LocalMatchLink(PieceRegistrySO registry, MatchConfigSO config = null)
         {
@@ -178,7 +181,22 @@ namespace MarbleCraft.Net
             _simClockSec += deltaTime;
 
             MatchPhase phaseBefore = _runner.Phase;
+            PauseReason pauseBefore = _runner.ActivePauseReason;
             _runner.Step(deltaTime);
+
+            if (phaseBefore == MatchPhase.Paused && _runner.Phase == MatchPhase.MatchEnded && pauseBefore == PauseReason.PeerDisconnected)
+            {
+                PeerDisconnectedNotice?.Invoke("OPPONENT LEFT — MATCH ENDED");
+                EventReceived?.Invoke(new MatchEvent(
+                    MatchEventKind.MatchCompleted,
+                    MatchPhase.MatchEnded,
+                    RejectReason.None,
+                    0,
+                    1,
+                    false,
+                    _physicsRunner.ElapsedRaceTimeSec));
+                return;
+            }
 
             if (phaseBefore == MatchPhase.BuildPhase || phaseBefore == MatchPhase.UpgradeBuildPhase)
             {

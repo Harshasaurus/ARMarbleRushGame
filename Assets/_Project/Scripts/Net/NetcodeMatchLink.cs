@@ -64,6 +64,7 @@ namespace MarbleCraft.Net
         private const string MsgMatchEvent = "MC_MatchEvent";
         private const string MsgRaceSnap = "MC_RaceSnap";
         private const string MsgStartMatchScene = "MC_StartScene";
+        private const string MsgPeerLeft = "MC_PeerLeft";
 
         private enum ActionCode : byte
         {
@@ -107,6 +108,7 @@ namespace MarbleCraft.Net
         private bool _lobbyGuestReady;
         private bool _lobbyGuestConnected;
         private bool _lobbyMatchStarted;
+        private bool _peerLeftNoticeSent;
         private string _roomName = "MARBLE ARENA";
         private string _hostIp = "127.0.0.1";
         private ushort _port = DefaultPort;
@@ -137,6 +139,7 @@ namespace MarbleCraft.Net
         public event Action<BuildStateSync> BuildStateReceived;
         public event Action<LobbyRoomState> LobbyStateChanged;
         public event Action<string, GameMode> MatchSceneLaunchRequested;
+        public event Action<string> PeerDisconnectedNotice;
 
         public NetcodeMatchLink(NetworkManager networkManager, PieceRegistrySO registry, MatchConfigSO config = null)
         {
@@ -164,6 +167,7 @@ namespace MarbleCraft.Net
             _lobbyGuestReady = false;
             _lobbyGuestConnected = false;
             _lobbyMatchStarted = false;
+            _peerLeftNoticeSent = false;
             _roomName = string.IsNullOrWhiteSpace(roomName) ? "MARBLE ARENA" : roomName.Trim();
             _hostIp = string.IsNullOrWhiteSpace(hostIp) ? LanRoomDiscovery.GetBestLocalIPv4() : hostIp.Trim();
             _port = port == 0 ? DefaultPort : port;
@@ -535,6 +539,11 @@ namespace MarbleCraft.Net
 
         public void Shutdown()
         {
+            if (_isStarted)
+            {
+                SendPeerLeavingNotice();
+            }
+
             UnregisterCustomMessageHandlers();
             UnregisterNetworkCallbacks();
             if (_isStarted && _networkManager != null && (_networkManager.IsListening || _networkManager.IsClient))
@@ -547,6 +556,7 @@ namespace MarbleCraft.Net
             _lobbyGuestConnected = false;
             _lobbyGuestReady = false;
             _lobbyMatchStarted = false;
+            _peerLeftNoticeSent = false;
 
             if (_hostAuthoritative != null)
             {
@@ -624,6 +634,7 @@ namespace MarbleCraft.Net
                 byte assigned = 2;
                 _clientToSlot[clientId] = assigned;
                 _lobbyGuestConnected = true;
+                _peerLeftNoticeSent = false;
 
                 // Resume if a peer had disconnected mid-match
                 _hostAuthoritative?.SetPeerDisconnectedPaused(false);
@@ -654,28 +665,96 @@ namespace MarbleCraft.Net
             }
         }
 
+        /// <summary>Sends an immediate reliable notice before shutting down so the peer sees the departure right away.</summary>
+        public void SendPeerLeavingNotice()
+        {
+            if (!_isStarted || _networkManager == null || _networkManager.CustomMessagingManager == null)
+            {
+                return;
+            }
+
+            try
+            {
+                using var writer = new FastBufferWriter(4, Allocator.Temp);
+                writer.WriteValueSafe(_localOwnerSlot);
+                if (_isHost && _networkManager.IsListening && _networkManager.ConnectedClientsIds.Count > 1)
+                {
+                    _networkManager.CustomMessagingManager.SendNamedMessageToAll(MsgPeerLeft, writer, NetworkDelivery.ReliableSequenced);
+                }
+                else if (!_isHost && _networkManager.IsConnectedClient)
+                {
+                    _networkManager.CustomMessagingManager.SendNamedMessage(MsgPeerLeft, NetworkManager.ServerClientId, writer, NetworkDelivery.ReliableSequenced);
+                }
+            }
+            catch
+            {
+                // Best-effort notification if transport already closing
+            }
+        }
+
         private void OnClientDisconnected(ulong clientId)
         {
             if (_isHost)
             {
                 if (_clientToSlot.Remove(clientId))
                 {
-                    _lobbyGuestConnected = _clientToSlot.Count > 1;
-                    _lobbyGuestReady = false;
-                    BroadcastLobbyState();
-                    LobbyStateChanged?.Invoke(RoomState);
-
-                    if (_lobbyMatchStarted && _hostAuthoritative != null)
-                    {
-                        _hostAuthoritative.SetPeerDisconnectedPaused(true);
-                        BroadcastStateSync();
-                    }
+                    HandleRemotePeerLeft(leavingSlot: 2);
                 }
             }
             else
             {
-                _lobbyGuestConnected = false;
+                HandleRemotePeerLeft(leavingSlot: 1);
+            }
+        }
+
+        private void OnNetPeerLeft(ulong senderId, FastBufferReader reader)
+        {
+            reader.ReadValueSafe(out byte leavingSlot);
+            if (_isHost && _clientToSlot.ContainsKey(senderId))
+            {
+                _clientToSlot.Remove(senderId);
+            }
+
+            HandleRemotePeerLeft(leavingSlot);
+        }
+
+        private void HandleRemotePeerLeft(byte leavingSlot)
+        {
+            if (_peerLeftNoticeSent)
+            {
+                return;
+            }
+
+            _peerLeftNoticeSent = true;
+            if (_isHost)
+            {
+                _lobbyGuestConnected = _clientToSlot.Count > 1;
+                _lobbyGuestReady = false;
+                if (_lobbyMatchStarted && _hostAuthoritative != null)
+                {
+                    _hostAuthoritative.SetPeerDisconnectedPaused(true);
+                    BroadcastStateSync();
+                }
+
+                BroadcastLobbyState();
                 LobbyStateChanged?.Invoke(RoomState);
+                PeerDisconnectedNotice?.Invoke(_lobbyMatchStarted
+                    ? "PLAYER 2 LEFT THE MATCH (PAUSED)"
+                    : "PLAYER 2 LEFT THE ROOM");
+            }
+            else
+            {
+                _lobbyGuestConnected = false;
+                _lobbyHostReady = false;
+                if (_lobbyMatchStarted)
+                {
+                    _clientRunner.Pause(PauseReason.PeerDisconnected);
+                }
+
+                LobbyStateChanged?.Invoke(RoomState);
+                PeerDisconnectedNotice?.Invoke(_lobbyMatchStarted
+                    ? "HOST LEFT THE MATCH"
+                    : "HOST CLOSED THE ROOM");
             }
         }
 
@@ -698,6 +777,7 @@ namespace MarbleCraft.Net
             cm.RegisterNamedMessageHandler(MsgMatchEvent, OnNetMatchEvent);
             cm.RegisterNamedMessageHandler(MsgRaceSnap, OnNetRaceSnap);
             cm.RegisterNamedMessageHandler(MsgStartMatchScene, OnNetStartMatchScene);
+            cm.RegisterNamedMessageHandler(MsgPeerLeft, OnNetPeerLeft);
             _handlersRegistered = true;
         }
 
@@ -720,6 +800,7 @@ namespace MarbleCraft.Net
             cm.UnregisterNamedMessageHandler(MsgMatchEvent);
             cm.UnregisterNamedMessageHandler(MsgRaceSnap);
             cm.UnregisterNamedMessageHandler(MsgStartMatchScene);
+            cm.UnregisterNamedMessageHandler(MsgPeerLeft);
             _handlersRegistered = false;
         }
 

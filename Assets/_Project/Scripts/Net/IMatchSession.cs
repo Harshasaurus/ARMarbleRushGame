@@ -21,6 +21,9 @@ namespace MarbleCraft.Net
         bool CanUndo { get; }
         bool CanRedo { get; }
 
+        /// <summary>Raised immediately when a remote peer leaves cleanly or disconnects unexpectedly.</summary>
+        event Action<string> PeerDisconnectedNotice;
+
         void Tick(float deltaTime);
         void SetUnlimitedBudget(bool unlimited);
         bool SendUndo();

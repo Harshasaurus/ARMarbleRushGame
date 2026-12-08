@@ -96,6 +96,7 @@ namespace MarbleCraft.App
             _matchLink.EventReceived += HandleMatchEvent;
             _matchLink.BuildStateReceived += HandleBuildState;
             _matchLink.SnapshotReceived += HandleRaceSnapshots;
+            _matchLink.PeerDisconnectedNotice += HandlePeerDisconnectedNotice;
 
             _hud = new MatchHudPresenter(_uiDocument.rootVisualElement, _registry, _isTrackEditorMode);
             _hud.PieceSelected += HandlePieceSelected;
@@ -181,6 +182,7 @@ namespace MarbleCraft.App
                 _matchLink.EventReceived -= HandleMatchEvent;
                 _matchLink.BuildStateReceived -= HandleBuildState;
                 _matchLink.SnapshotReceived -= HandleRaceSnapshots;
+                _matchLink.PeerDisconnectedNotice -= HandlePeerDisconnectedNotice;
                 if (_ownsSession)
                 {
                     _matchLink.Dispose();
@@ -304,12 +306,27 @@ namespace MarbleCraft.App
                     {
                         _marblePool?.HideAll();
                         _dirtyVisualSync = true;
+                        _hud?.SetTrackingBanner(string.Empty, false);
+                    }
+                    else if (evt.Phase == MatchPhase.RacePhase)
+                    {
+                        _hud?.SetTrackingBanner(string.Empty, false);
+                    }
+                    else if (evt.Phase == MatchPhase.Paused)
+                    {
+                        _hud?.SetTrackingBanner("OPPONENT DISCONNECTED — MATCH PAUSED", true);
                     }
                     break;
                 case MatchEventKind.MatchCompleted:
                     _hud?.ShowResult(evt.WinnerSlot, evt.IsPhotoFinishDraw, evt.ElapsedTimeSec);
                     break;
             }
+        }
+
+        private void HandlePeerDisconnectedNotice(string message)
+        {
+            _hud?.SetTrackingBanner(message, true);
+            _hud?.ShowToastMessage(message, 4.5f);
         }
 
         private void HandleBuildState(BuildStateSync sync)
