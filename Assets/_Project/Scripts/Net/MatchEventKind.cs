@@ -9,6 +9,7 @@ namespace MarbleCraft.Net
         PieceRotated = 3,
         CommandRejected = 4,
         MarbleFinished = 5,
-        MatchCompleted = 6
+        MatchCompleted = 6,
+        BoardSynchronized = 7
     }
 }

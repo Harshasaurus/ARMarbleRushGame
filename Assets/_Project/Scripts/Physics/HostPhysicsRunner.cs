@@ -26,6 +26,12 @@ namespace MarbleCraft.Physics
         private readonly float _canonicalGravity;
         private readonly List<GameObject> _bakedObjects = new List<GameObject>(64);
         private readonly List<BoosterVolume> _boosters = new List<BoosterVolume>(16);
+        private readonly List<JumpSpringVolume> _jumpSprings = new List<JumpSpringVolume>(16);
+        private readonly List<GelSlowVolume> _gelSlows = new List<GelSlowVolume>(16);
+        private readonly List<SplitterPaddle> _splitters = new List<SplitterPaddle>(16);
+        private readonly List<CheckpointGateVolume> _checkpoints = new List<CheckpointGateVolume>(16);
+        private readonly List<PortalLinkVolume> _portals = new List<PortalLinkVolume>(16);
+        private readonly List<PlacedPieceRecord> _portalRecords = new List<PlacedPieceRecord>(16);
         private readonly HashSet<int> _flatDeckColliderIds = new HashSet<int>();
         private readonly HashSet<int> _loopMeshColliderIds = new HashSet<int>();
         private readonly List<Vector3> _loopEntryPoints = new List<Vector3>(8);
@@ -105,7 +111,6 @@ namespace MarbleCraft.Physics
                 SceneManager.MoveGameObjectToScene(instance, _simScene);
 
                 Collider[] colliders = instance.GetComponentsInChildren<Collider>(true);
-                bool flattenFlatDeck = def.PieceId == "bridge_flat_2" || def.PieceId == "booster_em";
                 bool isLoop = def.PieceId == "loop_360";
                 if (isLoop)
                 {
@@ -116,8 +121,12 @@ namespace MarbleCraft.Physics
                 {
                     if (!colliders[c].isTrigger)
                     {
-                        colliders[c].sharedMaterial = _acrylicMaterial;
-                        if (flattenFlatDeck && colliders[c].name == "Deck")
+                        if (colliders[c].sharedMaterial == null)
+                        {
+                            colliders[c].sharedMaterial = _acrylicMaterial;
+                        }
+
+                        if (!isLoop && colliders[c].name == "Deck")
                         {
                             _flatDeckColliderIds.Add(colliders[c].GetInstanceID());
                         }
@@ -128,20 +137,18 @@ namespace MarbleCraft.Physics
                     }
                 }
 
-                BoosterVolume[] boosters = instance.GetComponentsInChildren<BoosterVolume>(true);
-                for (int b = 0; b < boosters.Length; b++)
-                {
-                    _boosters.Add(boosters[b]);
-                }
-
+                RegisterTriggerVolumes(instance, rec);
                 _bakedObjects.Add(instance);
             }
+
+            PairPortals();
         }
 
         /// <summary>Spawns canonical Start Gate marbles matching Solo/Duel/SharedChaos settings.</summary>
         public void SpawnRaceMarbles(GameMode mode)
         {
             ClearMarbles();
+            ResetRaceTriggers();
             _raceElapsedSec = 0f;
             _finishedCount = 0;
             WinningOwnerSlot = 0;
@@ -194,13 +201,7 @@ namespace MarbleCraft.Physics
 
             try
             {
-                for (int i = 0; i < _boosters.Count; i++)
-                {
-                    if (_boosters[i] != null)
-                    {
-                        _boosters[i].SetSimTime(_raceElapsedSec);
-                    }
-                }
+                StepTriggers();
 
                 for (int i = 0; i < _marbles.Length; i++)
                 {
@@ -440,9 +441,199 @@ namespace MarbleCraft.Physics
 
             _bakedObjects.Clear();
             _boosters.Clear();
+            _jumpSprings.Clear();
+            _gelSlows.Clear();
+            _splitters.Clear();
+            _checkpoints.Clear();
+            _portals.Clear();
+            _portalRecords.Clear();
             _flatDeckColliderIds.Clear();
             _loopMeshColliderIds.Clear();
             _loopEntryPoints.Clear();
+        }
+
+        private void RegisterTriggerVolumes(GameObject instance, PlacedPieceRecord rec)
+        {
+            BoosterVolume[] boosters = instance.GetComponentsInChildren<BoosterVolume>(true);
+            for (int i = 0; i < boosters.Length; i++)
+            {
+                _boosters.Add(boosters[i]);
+            }
+
+            JumpSpringVolume[] jumps = instance.GetComponentsInChildren<JumpSpringVolume>(true);
+            for (int i = 0; i < jumps.Length; i++)
+            {
+                _jumpSprings.Add(jumps[i]);
+            }
+
+            GelSlowVolume[] gels = instance.GetComponentsInChildren<GelSlowVolume>(true);
+            for (int i = 0; i < gels.Length; i++)
+            {
+                _gelSlows.Add(gels[i]);
+            }
+
+            SplitterPaddle[] splitters = instance.GetComponentsInChildren<SplitterPaddle>(true);
+            for (int i = 0; i < splitters.Length; i++)
+            {
+                _splitters.Add(splitters[i]);
+            }
+
+            CheckpointGateVolume[] cps = instance.GetComponentsInChildren<CheckpointGateVolume>(true);
+            for (int i = 0; i < cps.Length; i++)
+            {
+                int idx = Mathf.Min(_checkpoints.Count + 1, 15);
+                cps[i].ConfigureCheckpoint((byte)idx);
+                _checkpoints.Add(cps[i]);
+            }
+
+            PortalLinkVolume[] portals = instance.GetComponentsInChildren<PortalLinkVolume>(true);
+            for (int i = 0; i < portals.Length; i++)
+            {
+                _portals.Add(portals[i]);
+                _portalRecords.Add(rec);
+            }
+        }
+
+        private void PairPortals()
+        {
+            int count = _portals.Count;
+            if (count == 0)
+            {
+                return;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                PortalLinkVolume a = _portals[i];
+                if (a == null || a.LinkedExit != null)
+                {
+                    continue;
+                }
+
+                PlacedPieceRecord recA = _portalRecords[i];
+                byte chA = (byte)(recA.Flags & 0x7F);
+
+                for (int j = i + 1; j < count; j++)
+                {
+                    PortalLinkVolume b = _portals[j];
+                    if (b == null || b.LinkedExit != null)
+                    {
+                        continue;
+                    }
+
+                    PlacedPieceRecord recB = _portalRecords[j];
+                    byte chB = (byte)(recB.Flags & 0x7F);
+                    if (recA.OwnerSlot == recB.OwnerSlot && chA == chB)
+                    {
+                        a.ConfigureLink(recA.OwnerSlot, chA, b);
+                        b.ConfigureLink(recB.OwnerSlot, chB, a);
+                        break;
+                    }
+                }
+            }
+        }
+
+        private void ResetRaceTriggers()
+        {
+            for (int i = 0; i < _splitters.Count; i++)
+            {
+                if (_splitters[i] != null)
+                {
+                    _splitters[i].ResetState();
+                }
+            }
+
+            for (int i = 0; i < _checkpoints.Count; i++)
+            {
+                if (_checkpoints[i] != null)
+                {
+                    _checkpoints[i].ResetClaimState();
+                }
+            }
+
+            for (int i = 0; i < _portals.Count; i++)
+            {
+                if (_portals[i] != null)
+                {
+                    _portals[i].SetSimTime(0f);
+                }
+            }
+        }
+
+        private void StepTriggers()
+        {
+            for (int i = 0; i < _boosters.Count; i++)
+            {
+                if (_boosters[i] != null)
+                {
+                    _boosters[i].SetSimTime(_raceElapsedSec);
+                }
+            }
+
+            for (int i = 0; i < _jumpSprings.Count; i++)
+            {
+                if (_jumpSprings[i] != null)
+                {
+                    _jumpSprings[i].SetSimTime(_raceElapsedSec);
+                }
+            }
+
+            for (int i = 0; i < _gelSlows.Count; i++)
+            {
+                if (_gelSlows[i] != null)
+                {
+                    _gelSlows[i].SetSimTime(_raceElapsedSec);
+                }
+            }
+
+            for (int i = 0; i < _splitters.Count; i++)
+            {
+                if (_splitters[i] != null)
+                {
+                    _splitters[i].SetSimTime(_raceElapsedSec);
+                }
+            }
+
+            for (int i = 0; i < _portals.Count; i++)
+            {
+                if (_portals[i] != null)
+                {
+                    _portals[i].SetSimTime(_raceElapsedSec);
+                }
+            }
+        }
+
+        /// <summary>Samples a 2-second dotted trajectory preview for BuildPhase Peek Sim using a transient runner.</summary>
+        public static int SamplePeekTrajectory(
+            PieceRegistrySO registry,
+            PlacedPieceRecord[] pieces,
+            int pieceCount,
+            GameMode mode,
+            Vector3[] outPositions,
+            int stepsPerSample = 4,
+            int totalSteps = 100)
+        {
+            if (registry == null || pieces == null || outPositions == null || outPositions.Length == 0)
+            {
+                return 0;
+            }
+
+            using var peekRunner = new HostPhysicsRunner();
+            peekRunner.BakeTrack(registry, pieces, pieceCount);
+            peekRunner.SpawnRaceMarbles(mode);
+
+            int written = 0;
+            int stepMod = Mathf.Max(1, stepsPerSample);
+            for (int step = 0; step < totalSteps && written < outPositions.Length; step++)
+            {
+                peekRunner.Step(FixedStepDt);
+                if (step % stepMod == 0 && peekRunner._marbles[0] != null)
+                {
+                    outPositions[written++] = peekRunner._marbles[0].Body.position;
+                }
+            }
+
+            return written;
         }
 
         private void ClearMarbles()

@@ -23,6 +23,10 @@ namespace MarbleCraft.AR
         private OriginState _state = OriginState.Searching;
         private Pose _arenaPose = Pose.identity;
         private int _detectedPlaneCount;
+        private float _renderScale = 0.05f;
+        private Func<Vector2, bool> _isPointerOverUi;
+
+        private const float MaxAnchorSmoothStepMeters = 0.02f;
 
         /// <inheritdoc />
         public OriginState State => _state;
@@ -33,19 +37,49 @@ namespace MarbleCraft.AR
         /// <summary>Gets the count of currently tracked horizontal planes meeting minimum size.</summary>
         public int DetectedPlaneCount => _detectedPlaneCount;
 
+        /// <summary>Gets the currently selected physical meter scale [0.035..0.065] per grid cell.</summary>
+        public float RenderScale => _renderScale;
+
         /// <inheritdoc />
         public event Action<OriginState> StateChanged;
 
         /// <summary>Raised when tracked horizontal plane count updates.</summary>
         public event Action<int> PlaneCountChanged;
 
+        /// <summary>Raised when player adjusts physical calibration scale slider.</summary>
+        public event Action<float> ScaleChanged;
+
         /// <summary>Binds scene AR Foundation managers when constructed via installer.</summary>
-        public void Initialize(ARPlaneManager planeManager, ARRaycastManager raycastManager, ARAnchorManager anchorManager, Transform arenaRoot)
+        public void Initialize(
+            ARPlaneManager planeManager,
+            ARRaycastManager raycastManager,
+            ARAnchorManager anchorManager,
+            Transform arenaRoot,
+            Func<Vector2, bool> isPointerOverUi = null)
         {
             _planeManager = planeManager;
             _raycastManager = raycastManager;
             _anchorManager = anchorManager;
             _arenaRoot = arenaRoot;
+            _isPointerOverUi = isPointerOverUi;
+        }
+
+        /// <summary>Updates arena physical scale within canonical M4 bounds [0.035..0.065] m/cell.</summary>
+        public void SetScale(float renderScale)
+        {
+            float clamped = Mathf.Clamp(renderScale, 0.035f, 0.065f);
+            if (Mathf.Approximately(clamped, _renderScale))
+            {
+                return;
+            }
+
+            _renderScale = clamped;
+            if (_arenaRoot != null)
+            {
+                _arenaRoot.localScale = Vector3.one * _renderScale;
+            }
+
+            ScaleChanged?.Invoke(_renderScale);
         }
 
         private void OnEnable()
@@ -66,15 +100,45 @@ namespace MarbleCraft.AR
 
         private void Update()
         {
-            if (_state == OriginState.Locked || _raycastManager == null)
+            if (_state == OriginState.Locked)
+            {
+                SmoothAnchorAlignment();
+                return;
+            }
+
+            if (_raycastManager == null)
             {
                 return;
             }
 
-            if (TryGetScreenTap(out Vector2 screenPos))
+            if (TryGetScreenTap(out Vector2 screenPos) && (_isPointerOverUi == null || !_isPointerOverUi(screenPos)))
             {
                 TryPlaceCandidateAt(screenPos);
             }
+        }
+
+        private void SmoothAnchorAlignment()
+        {
+            if (_lockedAnchor == null || _arenaRoot == null)
+            {
+                return;
+            }
+
+            // Cap per-frame AR anchor drift smoothing cleanly to <= 2cm/frame per GDD §13 without touching physics.
+            Vector3 targetPos = _lockedAnchor.transform.position;
+            Quaternion targetRot = _lockedAnchor.transform.rotation;
+            _arenaPose = new Pose(
+                Vector3.MoveTowards(_arenaPose.position, targetPos, MaxAnchorSmoothStepMeters),
+                Quaternion.Slerp(_arenaPose.rotation, targetRot, 0.35f));
+            _arenaRoot.SetPositionAndRotation(_arenaPose.position, _arenaPose.rotation);
+        }
+
+        /// <summary>Places a candidate directly at an explicit world pose (for Calibration reticle fallback or tests).</summary>
+        public void SetCandidatePose(Pose pose)
+        {
+            _arenaPose = pose;
+            ApplyPoseToRoot();
+            SetState(OriginState.Candidate);
         }
 
         /// <inheritdoc />

@@ -22,8 +22,8 @@
         <ui:VisualElement class="menu-body">
             <ui:VisualElement class="left-badge-col">
                 <ui:Button name="btn-guide" text="GUIDE" class="mc-btn-amber side-badge-btn" />
-                <ui:Button name="btn-cup" text="CUP" class="mc-btn-amber side-badge-btn" />
-                <ui:Button name="btn-codes" text="CODES" class="mc-btn-amber side-badge-btn" />
+                <ui:Button name="btn-cup" text="GAUNTLET" class="mc-btn-amber side-badge-btn" />
+                <ui:Button name="btn-codes" text="MR1 CODE" class="mc-btn-amber side-badge-btn" />
             </ui:VisualElement>
 
             <ui:VisualElement class="hologram-stage">
@@ -39,9 +39,9 @@
                 </ui:VisualElement>
                 <ui:VisualElement class="mc-steel-panel action-panel">
                     <ui:Button name="btn-play-flat" text="PLAY VIRTUAL DESK (M2)" class="mc-btn-amber menu-cta" />
-                    <ui:Button name="btn-play-ar" text="LAUNCH AR PLANE SPIKE" class="mc-btn-amber menu-cta" />
+                    <ui:Button name="btn-play-ar" text="PLAY AR TABLETOP (M4)" class="mc-btn-amber menu-cta" />
+                    <ui:Button name="btn-pieces" text="TRACK EDITOR &amp; PUZZLES (M3)" class="mc-btn-amber menu-cta" />
                     <ui:Button name="btn-lobby" text="MULTIPLAYER LOBBY (M5)" class="mc-btn-crimson menu-cta" />
-                    <ui:Button name="btn-pieces" text="TRACK PIECES (M3)" class="mc-btn-crimson menu-cta" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -52,7 +52,7 @@
             <ui:VisualElement class="dock-right-group">
                 <ui:Button name="dock-menu" text="MENU" class="mc-dock-tab mc-dock-tab--active" />
                 <ui:Button name="dock-lobby" text="LOBBY" class="mc-dock-tab" />
-                <ui:Button name="dock-pieces" text="PIECES" class="mc-dock-tab" />
+                <ui:Button name="dock-pieces" text="EDITOR" class="mc-dock-tab" />
                 <ui:Button name="dock-build" text="AR SPIKE" class="mc-dock-tab" />
             </ui:VisualElement>
         </ui:VisualElement>

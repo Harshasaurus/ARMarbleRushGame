@@ -34,6 +34,28 @@ namespace MarbleCraft.AR
             }
         }
 
+        /// <summary>Updates dimensions in meters proportionally from canonical renderScale [0.035..0.065] and rebuilds lines.</summary>
+        public void ApplyRenderScale(float renderScale)
+        {
+            float clamped = Mathf.Clamp(renderScale, 0.035f, 0.065f);
+            _widthMeters = 16f * clamped;
+            _depthMeters = 10f * clamped;
+            _heightMeters = 8f * clamped;
+            if (_boxEdges != null)
+            {
+                RebuildGeometry();
+            }
+        }
+
+        /// <summary>Synchronizes world position and rotation when mounted on a separate unscaled preview transform.</summary>
+        public void SyncTransform(Transform source)
+        {
+            if (source != null)
+            {
+                transform.SetPositionAndRotation(source.position, source.rotation);
+            }
+        }
+
         /// <summary>Updates wire box visibility and color to match current OriginState.</summary>
         public void ApplyStateColor(OriginState state)
         {

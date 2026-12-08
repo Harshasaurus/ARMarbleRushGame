@@ -17,6 +17,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Match_Flat.unity
     guid: 3e467c03acf765c4db8251ad0026b42b
+  - enabled: 1
+    path: Assets/_Project/Scenes/TrackEditor.unity
+    guid: f4c8c768fd0fdab489dee9e070e44141
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 45ac0e79476d3ea4c986ce0c8c40d6d3, type: 2}
     com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: fd61ba6424a5a0e4ea0d28fe110c0541, type: 2}

@@ -12,6 +12,7 @@ namespace MarbleCraft.App
         [SerializeField] private UIDocument _uiDocument;
         [SerializeField] private string _flatMatchSceneName = "Match_Flat";
         [SerializeField] private string _arMatchSceneName = "Match_AR";
+        [SerializeField] private string _trackEditorSceneName = "TrackEditor";
 
         private MainMenuPresenter _presenter;
         private bool _loading;
@@ -28,6 +29,7 @@ namespace MarbleCraft.App
             _presenter = new MainMenuPresenter(_uiDocument.rootVisualElement, settings);
             _presenter.PlayFlatRequested += HandlePlayFlatRequested;
             _presenter.PlayARRequested += HandlePlayARRequested;
+            _presenter.TrackEditorRequested += HandleTrackEditorRequested;
         }
 
         private void OnDisable()
@@ -36,6 +38,7 @@ namespace MarbleCraft.App
             {
                 _presenter.PlayFlatRequested -= HandlePlayFlatRequested;
                 _presenter.PlayARRequested -= HandlePlayARRequested;
+                _presenter.TrackEditorRequested -= HandleTrackEditorRequested;
                 _presenter.Dispose();
                 _presenter = null;
             }
@@ -61,6 +64,17 @@ namespace MarbleCraft.App
 
             _loading = true;
             await LoadSceneAsync(_arMatchSceneName);
+        }
+
+        private async void HandleTrackEditorRequested()
+        {
+            if (_loading)
+            {
+                return;
+            }
+
+            _loading = true;
+            await LoadSceneAsync(_trackEditorSceneName);
         }
 
         private static async Awaitable LoadSceneAsync(string sceneName)

@@ -55,7 +55,7 @@ namespace MarbleCraft.Presentation
                     continue;
                 }
 
-                int warmCount = i <= 6 ? prewarmPerPiece : 0;
+                int warmCount = prewarmPerPiece;
                 for (int k = 0; k < warmCount; k++)
                 {
                     GameObject go = Object.Instantiate(def.VisualPrefab, _parent, false);

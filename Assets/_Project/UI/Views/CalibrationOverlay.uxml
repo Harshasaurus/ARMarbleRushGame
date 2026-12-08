@@ -1,0 +1,38 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:mc="MarbleCraft.UI">
+    <Style src="../Styles/MarbleCraftTokens.uss" />
+    <Style src="../Styles/CalibrationOverlay.uss" />
+    <mc:SafeAreaContainer name="calib-root" picking-mode="Ignore" class="mc-safe-area-root calib-overlay">
+        <ui:VisualElement class="calib-top-bar">
+            <ui:Button name="btn-calib-menu" text="← MENU" class="mc-btn-amber calib-btn" />
+            <ui:VisualElement class="calib-step-row">
+                <ui:Label name="step-1" text="1. SCAN TABLE" class="calib-step calib-step--active" />
+                <ui:Label name="step-2" text="2. PREVIEW BOX" class="calib-step" />
+                <ui:Label name="step-3" text="3. LOCK TABLE" class="calib-step" />
+            </ui:VisualElement>
+            <ui:VisualElement class="calib-status-row">
+                <ui:Label name="lbl-calib-planes" text="PLANES: 0" class="calib-pill" />
+                <ui:Button name="btn-virtual-desk" text="VIRTUAL DESK" class="mc-btn-crimson calib-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement picking-mode="Ignore" class="calib-center-wrap">
+            <ui:VisualElement name="calib-reticle" picking-mode="Ignore" class="calib-reticle" />
+            <ui:Label name="lbl-calib-coaching" text="Aim at a flat table (&gt;= 0.6m x 0.4m) and tap to place arena." picking-mode="Ignore" class="calib-coaching" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="calib-bottom-bar">
+            <ui:VisualElement class="calib-scale-col">
+                <ui:Label name="lbl-calib-scale" text="SCALE: 0.050m (0.80m x 0.50m)" class="calib-scale-label" />
+                <ui:Slider name="slider-calib-scale" low-value="0.035" high-value="0.065" value="0.05" class="calib-slider" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="calib-actions">
+                <ui:Button name="btn-origin-mode" text="MODE: PLANE" class="mc-btn-amber calib-btn" />
+                <ui:Button name="btn-calib-yaw-left" text="YAW -15°" class="mc-btn-crimson calib-btn" />
+                <ui:Button name="btn-calib-yaw-right" text="YAW +15°" class="mc-btn-crimson calib-btn" />
+                <ui:Button name="btn-calib-reset" text="RESET" class="mc-btn-crimson calib-btn" />
+                <ui:Button name="btn-calib-lock" text="LOCK TABLE ✓" class="mc-btn-amber calib-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </mc:SafeAreaContainer>
+</ui:UXML>

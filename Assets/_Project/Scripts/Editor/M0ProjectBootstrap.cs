@@ -255,7 +255,7 @@ namespace MarbleCraft.Editor
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             var uiGo = new GameObject("MainMenuUI");
             UIDocument doc = uiGo.AddComponent<UIDocument>();
-            doc.panelSettings = panelSettings;
+            doc.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath) ?? panelSettings;
             doc.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(MainMenuUxmlPath);
 
             var installerGo = new GameObject("MainMenuInstaller");
@@ -312,7 +312,7 @@ namespace MarbleCraft.Editor
 
             var uiGo = new GameObject("ARSpikeUI");
             UIDocument doc = uiGo.AddComponent<UIDocument>();
-            doc.panelSettings = panelSettings;
+            doc.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath) ?? panelSettings;
             doc.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(ArSpikeUxmlPath);
 
             var installerGo = new GameObject("ARSpikeInstaller");

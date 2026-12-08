@@ -122,6 +122,16 @@ namespace MarbleCraft.Physics
             }
         }
 
+        /// <summary>Warps marble instantaneously without tripping Finish interpolation across intermediate space.</summary>
+        public void TeleportTo(Vector3 simPos, Vector3 newVelocity)
+        {
+            transform.position = simPos;
+            PrevPosition = simPos;
+            _rb.position = simPos;
+            _rb.linearVelocity = newVelocity;
+            _rb.angularVelocity = Vector3.zero;
+        }
+
         /// <summary>Records official race completion and freezes physics body.</summary>
         public void MarkFinished(float finishTimeSec)
         {
@@ -207,6 +217,7 @@ namespace MarbleCraft.Physics
         {
             _respawnTimer = 0f;
             _rb.isKinematic = false;
+            transform.position = _checkpointPos;
             _rb.position = _checkpointPos;
             _rb.rotation = Quaternion.identity;
             _rb.linearVelocity = _checkpointVel;

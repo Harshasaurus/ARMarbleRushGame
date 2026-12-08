@@ -10,32 +10,34 @@ using UnityEngine.UIElements;
 
 namespace MarbleCraft.Editor
 {
-    /// <summary>M2 Editor bootstrap generating Match_Flat scene, starter prefabs, and InputSystem configuration.</summary>
+    /// <summary>M2/M3 Editor bootstrap generating Match_Flat &amp; TrackEditor scenes, all 14 prefabs, and InputSystem configuration.</summary>
     public static class M2SceneBootstrap
     {
         private const string MatchFlatScenePath = "Assets/_Project/Scenes/Match_Flat.unity";
+        private const string TrackEditorScenePath = "Assets/_Project/Scenes/TrackEditor.unity";
         private const string MatchHudUxmlPath = "Assets/_Project/UI/Views/MatchHud.uxml";
         private const string PanelSettingsPath = "Assets/_Project/UI/MarbleCraftPanelSettings.asset";
         private const string MaterialsFolder = "Assets/_Project/Art/Materials";
 
-        /// <summary>Upgrades starter 6 prefabs, configures InputSystem, builds Match_Flat.unity, and registers scenes.</summary>
+        /// <summary>Upgrades all 14 prefabs, configures InputSystem, builds Match_Flat &amp; TrackEditor scenes, and registers scenes.</summary>
         [MenuItem("Tools/MarbleCraft/M2/Setup Match_Flat Scene & Starter Prefabs")]
         public static void SetupM2Project()
         {
             ConfigureActiveInputHandler();
             M1DataBootstrap.GenerateCanonicalDataAssets();
 
-            PieceRegistrySO registry = AssetDatabase.LoadAssetAtPath<PieceRegistrySO>(M1DataBootstrap.RegistryAssetPath);
-            MatchConfigSO matchConfig = AssetDatabase.LoadAssetAtPath<MatchConfigSO>(M1DataBootstrap.MatchConfigAssetPath);
-            PanelSettings panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
-
-            CreateMatchFlatScene(registry, matchConfig, panelSettings);
+            CreateArenaMatchScene(MatchFlatScenePath, isTrackEditorMode: false);
+            CreateArenaMatchScene(TrackEditorScenePath, isTrackEditorMode: true);
             EnsureBuildScenesIncludeMatchFlat();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[MarbleCraft.Editor] M2 setup complete: Starter 6 prefabs, InputSystem, and Match_Flat.unity.");
+            Debug.Log("[MarbleCraft.Editor] M2/M3 setup complete: 14 prefabs, InputSystem, Match_Flat.unity, and TrackEditor.unity.");
         }
+
+        /// <summary>M3 alias menu item to regenerate TrackEditor.unity and all 14 canonical pieces cleanly.</summary>
+        [MenuItem("Tools/MarbleCraft/M3/Setup TrackEditor & Full 14-Piece Catalog")]
+        public static void SetupM3Project() => SetupM2Project();
 
         private static void ConfigureActiveInputHandler()
         {
@@ -54,9 +56,16 @@ namespace MarbleCraft.Editor
             }
         }
 
-        private static void CreateMatchFlatScene(PieceRegistrySO registry, MatchConfigSO config, PanelSettings panelSettings)
+        private static void CreateArenaMatchScene(
+            string scenePath,
+            bool isTrackEditorMode)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Load ScriptableObject assets AFTER NewScene so UnloadUnusedAssets does not unload them.
+            PieceRegistrySO registry = AssetDatabase.LoadAssetAtPath<PieceRegistrySO>(M1DataBootstrap.RegistryAssetPath);
+            MatchConfigSO config = AssetDatabase.LoadAssetAtPath<MatchConfigSO>(M1DataBootstrap.MatchConfigAssetPath);
+            PanelSettings panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
 
             var lightGo = new GameObject("Directional Light");
             Light dirLight = lightGo.AddComponent<Light>();
@@ -85,12 +94,12 @@ namespace MarbleCraft.Editor
             CreateStaticBox("StartAMarker", deck.transform.parent, new Vector3(0.5f - 8f, 6.0f, 2.5f - 5f), new Vector3(0.75f, 0.18f, 0.75f), haloMat);
             CreateStaticBox("FinishGateArch", arenaRoot.transform, new Vector3(15.0f - 8f, 0.9f, 4.5f - 5f), new Vector3(0.24f, 1.8f, 2.0f), finishMat);
 
-            var uiGo = new GameObject("MatchFlatUI");
+            var uiGo = new GameObject(isTrackEditorMode ? "TrackEditorUI" : "MatchFlatUI");
             UIDocument doc = uiGo.AddComponent<UIDocument>();
             doc.panelSettings = panelSettings;
             doc.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(MatchHudUxmlPath);
 
-            var installerGo = new GameObject("MatchFlatInstaller");
+            var installerGo = new GameObject(isTrackEditorMode ? "TrackEditorInstaller" : "MatchFlatInstaller");
             MatchFlatInstaller installer = installerGo.AddComponent<MatchFlatInstaller>();
             var so = new SerializedObject(installer);
             so.FindProperty("_registry").objectReferenceValue = registry;
@@ -98,9 +107,15 @@ namespace MarbleCraft.Editor
             so.FindProperty("_arenaRoot").objectReferenceValue = arenaRoot.transform;
             so.FindProperty("_mainCamera").objectReferenceValue = cam;
             so.FindProperty("_uiDocument").objectReferenceValue = doc;
+            SerializedProperty editorProp = so.FindProperty("_isTrackEditorMode");
+            if (editorProp != null)
+            {
+                editorProp.boolValue = isTrackEditorMode;
+            }
+
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            EditorSceneManager.SaveScene(scene, MatchFlatScenePath);
+            EditorSceneManager.SaveScene(scene, scenePath);
         }
 
         private static GameObject CreateStaticBox(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
@@ -133,21 +148,22 @@ namespace MarbleCraft.Editor
         private static void EnsureBuildScenesIncludeMatchFlat()
         {
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            bool hasFlat = false;
+            EnsureSceneListed(scenes, MatchFlatScenePath);
+            EnsureSceneListed(scenes, TrackEditorScenePath);
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        private static void EnsureSceneListed(List<EditorBuildSettingsScene> scenes, string path)
+        {
             for (int i = 0; i < scenes.Count; i++)
             {
-                if (scenes[i].path == MatchFlatScenePath)
+                if (scenes[i].path == path)
                 {
-                    hasFlat = true;
-                    break;
+                    return;
                 }
             }
 
-            if (!hasFlat)
-            {
-                scenes.Add(new EditorBuildSettingsScene(MatchFlatScenePath, true));
-                EditorBuildSettings.scenes = scenes.ToArray();
-            }
+            scenes.Add(new EditorBuildSettingsScene(path, true));
         }
     }
 }

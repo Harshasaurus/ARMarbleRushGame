@@ -40,7 +40,10 @@ namespace DotNetSimCheck
             VerifyMatchStateRunner();
             passed++;
 
-            Console.WriteLine($"[DotNetSimCheck] All {passed} test groups PASSED (M0 boundaries + M1 Sim, BFS, 0 B GC, TrackCodeCodec verified).");
+            VerifyM3SimFeatures();
+            passed++;
+
+            Console.WriteLine($"[DotNetSimCheck] All {passed} test groups PASSED (M0 boundaries + M1/M3 Sim, SocketSnap, Undo, PuzzleGauntlet, 0 B GC verified).");
             return 0;
         }
 
@@ -198,6 +201,114 @@ namespace DotNetSimCheck
             AssertTrue(runner.CompleteRace(1, world), "CompleteRace round 1");
             AssertEqual((int)MatchPhase.UpgradeBuildPhase, (int)runner.Phase, "BestOf3 UpgradeBuildPhase");
             AssertEqual(150, world.GetOwnerKp(1), "BestOf3 +50 KP");
+        }
+
+        private static void VerifyM3SimFeatures()
+        {
+            PieceSpec[] specs14 = BuildCanonical14Specs();
+            var world = new GridWorld(GameMode.SoloPuzzle, 500);
+            var bfs = new SolvabilityBfs();
+            var validator = new PlacementValidator(world, specs14, bfs);
+
+            // 1. SocketSnapAssist auto-rotation
+            AssertTrue(validator.TryPlace(0, new GridCoord(3, 5, 2), 0, 1, 0, MatchPhase.BuildPhase).Accepted, "Seed ramp");
+            SocketSnapResult snap = SocketSnapAssist.Evaluate(world, validator, specs14, 0, new GridCoord(4, 5, 2), 2, 1, allowAutoRotate: true);
+            AssertTrue(snap.IsValid, "Snap target valid");
+            AssertTrue(snap.SnappedToSocket, "Snapped to open exit");
+            AssertEqual(0, snap.RotStepsY, "Auto-rotated from 2 to 0");
+
+            // 2. Low-speed loop_360 warning
+            SocketSnapResult loopNoBoost = SocketSnapAssist.Evaluate(world, validator, specs14, 6, new GridCoord(5, 5, 2), 0, 1, allowAutoRotate: false);
+            AssertTrue(loopNoBoost.LowSpeedWarning, "No booster upstream -> warning");
+            AssertTrue(validator.TryPlace(5, new GridCoord(4, 5, 2), 0, 1, 0, MatchPhase.BuildPhase).Accepted, "Place booster");
+            SocketSnapResult loopWithBoost = SocketSnapAssist.Evaluate(world, validator, specs14, 6, new GridCoord(5, 5, 2), 0, 1, allowAutoRotate: false);
+            AssertTrue(!loopWithBoost.LowSpeedWarning, "Booster upstream -> no warning");
+
+            // 3. TrackUndoHistory push/undo/redo + UnlimitedBudget
+            var history = new TrackUndoHistory();
+            var recTest = new PlacedPieceRecord(0, 6, 0, 2, 0, 1);
+            AssertTrue(validator.TryPlace(0, recTest.Origin, recTest.RotStepsY, recTest.OwnerSlot, recTest.Flags, MatchPhase.BuildPhase).Accepted, "Place test undo piece");
+            history.Push(new TrackEditAction(TrackEditActionKind.Placed, recTest));
+            AssertTrue(history.CanUndo, "CanUndo");
+            AssertTrue(history.TryUndo(validator, MatchPhase.BuildPhase).Accepted, "TryUndo");
+            AssertTrue(!world.IsOccupied(recTest.Origin), "Undo vacated cell");
+            AssertTrue(history.CanRedo, "CanRedo");
+            AssertTrue(history.TryRedo(validator, MatchPhase.BuildPhase).Accepted, "TryRedo");
+            AssertTrue(world.IsOccupied(recTest.Origin), "Redo restored cell");
+            validator.SetUnlimitedBudget(true);
+            AssertTrue(validator.UnlimitedBudget, "UnlimitedBudget set");
+
+            // 4. All 5 PuzzleGauntlet presets decode & place cleanly
+            PuzzleGauntletPreset[] presets = PuzzleGauntletCatalog.GetPresets(specs14);
+            AssertEqual(5, presets.Length, "5 presets");
+            for (int i = 0; i < presets.Length; i++)
+            {
+                TrackDecodeResult dec = TrackCodeCodec.Decode(presets[i].TrackCode, specs14);
+                if (!dec.IsSuccess)
+                {
+                    throw new Exception($"Preset {presets[i].Id} decode failed: {dec.Status} ({dec.PlacementReason}) - {dec.Message}");
+                }
+                var pWorld = new GridWorld(GameMode.SoloPuzzle, Math.Max((ushort)500, presets[i].BudgetKp));
+                var pVal = new PlacementValidator(pWorld, specs14, new SolvabilityBfs());
+                for (int p = 0; p < dec.Track.Pieces.Length; p++)
+                {
+                    PlacedPieceRecord rec = dec.Track.Pieces[p];
+                    PlacementResult r = pVal.TryPlace(rec.PaletteIndex, new GridCoord(rec.X, rec.Y, rec.Z), rec.RotStepsY, rec.OwnerSlot, rec.Flags, MatchPhase.BuildPhase);
+                    if (!r.Accepted)
+                    {
+                        throw new Exception($"Preset {presets[i].Id} piece #{p} (id={rec.PaletteIndex} at {rec.X},{rec.Y},{rec.Z} rot={rec.RotStepsY}) rejected: {r.Reason}");
+                    }
+                }
+            }
+
+            AssertEqual(30, presets[4].PieceCount, "G5_MASTER30 has 30 pieces");
+        }
+
+        private static PieceSpec[] BuildCanonical14Specs()
+        {
+            GridOffset[] single = { new GridOffset(0, 0, 0) };
+            GridOffset[] span2X = { new GridOffset(0, 0, 0), new GridOffset(1, 0, 0) };
+            GridOffset[] tall2Y = { new GridOffset(0, 0, 0), new GridOffset(0, 1, 0) };
+            GridOffset[] loop2X3Y =
+            {
+                new GridOffset(0, 0, 0), new GridOffset(1, 0, 0),
+                new GridOffset(0, 1, 0), new GridOffset(1, 1, 0),
+                new GridOffset(0, 2, 0), new GridOffset(1, 2, 0)
+            };
+            GridOffset[] funnel2X2X2 =
+            {
+                new GridOffset(0, 0, 0), new GridOffset(1, 0, 0), new GridOffset(0, 0, 1), new GridOffset(1, 0, 1),
+                new GridOffset(0, 1, 0), new GridOffset(1, 1, 0), new GridOffset(0, 1, 1), new GridOffset(1, 1, 1)
+            };
+            SocketDef[] straight =
+            {
+                new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true),
+                new SocketDef(new GridOffset(0, 0, 0), SocketMask.PosX, false)
+            };
+            return new[]
+            {
+                new PieceSpec(0, "ramp_gentle", PieceCategory.Structural, 5, 0, single, straight),
+                new PieceSpec(1, "ramp_steep", PieceCategory.Structural, 8, 0, tall2Y, new[] { new SocketDef(new GridOffset(0, 1, 0), SocketMask.NegX, true, acceptsDropIn: true), new SocketDef(new GridOffset(0, 0, 0), SocketMask.PosX, false) }),
+                new PieceSpec(2, "turn_banked_90", PieceCategory.Structural, 6, 0, single, new[] { new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true), new SocketDef(new GridOffset(0, 0, 0), SocketMask.PosZ, false) }),
+                new PieceSpec(3, "bridge_flat_2", PieceCategory.Structural, 8, 0, span2X, new[] { new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true), new SocketDef(new GridOffset(1, 0, 0), SocketMask.PosX, false) }),
+                new PieceSpec(4, "riser_pillar", PieceCategory.Structural, 3, 0, single, Array.Empty<SocketDef>()),
+                new PieceSpec(5, "booster_em", PieceCategory.Kinetic, 18, 0, single, straight),
+                new PieceSpec(6, "loop_360", PieceCategory.Kinetic, 22, 0, loop2X3Y, new[] { new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true), new SocketDef(new GridOffset(1, 0, 0), SocketMask.PosX, false) }),
+                new PieceSpec(7, "jump_spring", PieceCategory.Kinetic, 14, 0, single, new[] { new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true), new SocketDef(new GridOffset(0, 0, 0), SocketMask.PosX, false, deltaY: 1) }),
+                new PieceSpec(8, "funnel_spiral", PieceCategory.Kinetic, 20, 0, funnel2X2X2, new[]
+                {
+                    new SocketDef(new GridOffset(0, 1, 0), SocketMask.NegX | SocketMask.NegZ, true, acceptsDropIn: true),
+                    new SocketDef(new GridOffset(1, 1, 0), SocketMask.PosX | SocketMask.NegZ, true, acceptsDropIn: true),
+                    new SocketDef(new GridOffset(0, 1, 1), SocketMask.NegX | SocketMask.PosZ, true, acceptsDropIn: true),
+                    new SocketDef(new GridOffset(1, 1, 1), SocketMask.PosX | SocketMask.PosZ, true, acceptsDropIn: true),
+                    new SocketDef(new GridOffset(0, 0, 0), SocketMask.None, false, deltaY: -1)
+                }),
+                new PieceSpec(9, "splitter_flipflop", PieceCategory.Tactical, 16, 0, span2X, new[] { new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true), new SocketDef(new GridOffset(1, 0, 0), SocketMask.PosZ | SocketMask.NegZ, false) }),
+                new PieceSpec(10, "bumper_peg", PieceCategory.Tactical, 10, 0, single, new[] { new SocketDef(new GridOffset(0, 0, 0), SocketMask.PosX | SocketMask.NegX | SocketMask.PosZ | SocketMask.NegZ, true, acceptsDropIn: true), new SocketDef(new GridOffset(0, 0, 0), SocketMask.PosX | SocketMask.NegX | SocketMask.PosZ | SocketMask.NegZ, false) }),
+                new PieceSpec(11, "gel_slow", PieceCategory.Tactical, 12, 0, single, straight),
+                new PieceSpec(12, "checkpoint_gate", PieceCategory.Utility, 10, 0, single, straight),
+                new PieceSpec(13, "portal_pair", PieceCategory.Utility, 30, 2, single, new[] { new SocketDef(new GridOffset(0, 0, 0), SocketMask.NegX, true, acceptsDropIn: true), new SocketDef(new GridOffset(0, 0, 0), SocketMask.PosX, false) })
+            };
         }
 
         private static PieceSpec[] BuildTestSpecs()

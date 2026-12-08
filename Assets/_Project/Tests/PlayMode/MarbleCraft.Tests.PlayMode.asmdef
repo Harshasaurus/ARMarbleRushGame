@@ -12,7 +12,9 @@
     "MarbleCraft.Presentation",
     "MarbleCraft.AR",
     "MarbleCraft.UI",
-    "MarbleCraft.App"
+    "MarbleCraft.App",
+    "Unity.XR.ARFoundation",
+    "Unity.XR.ARSubsystems"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

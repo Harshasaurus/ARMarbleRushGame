@@ -12,14 +12,10 @@ namespace MarbleCraft.Physics
         [SerializeField] private float _boostImpulse = DefaultImpulseSpeed;
         [SerializeField] private float _cooldownSec = DefaultCooldownSec;
 
-        private readonly float[] _lastBoostTimes = { -10f, -10f, -10f, -10f, -10f, -10f, -10f, -10f };
-        private float _simTime;
+        private readonly MarbleTriggerCooldown _cooldown = new MarbleTriggerCooldown();
 
         /// <summary>Updates deterministic simulation clock driven by HostPhysicsRunner.</summary>
-        public void SetSimTime(float elapsedSimTimeSec)
-        {
-            _simTime = elapsedSimTimeSec;
-        }
+        public void SetSimTime(float elapsedSimTimeSec) => _cooldown.SetSimTime(elapsedSimTimeSec);
 
         private void OnTriggerEnter(Collider other) => TryBoost(other);
 
@@ -45,13 +41,11 @@ namespace MarbleCraft.Physics
                 return;
             }
 
-            int slot = marble.MarbleId & 7;
-            if (_simTime - _lastBoostTimes[slot] < _cooldownSec)
+            if (!_cooldown.TryConsume(marble.MarbleId, _cooldownSec))
             {
                 return;
             }
 
-            _lastBoostTimes[slot] = _simTime;
             Vector3 exitDir = transform.right.normalized;
             Rigidbody rb = marble.Body;
             float currentForward = Vector3.Dot(rb.linearVelocity, exitDir);

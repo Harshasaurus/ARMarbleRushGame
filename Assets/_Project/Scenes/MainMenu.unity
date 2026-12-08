@@ -241,7 +241,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: MarbleCraft.App::MarbleCraft.App.MainMenuInstaller
   _uiDocument: {fileID: 1866151727}
+  _flatMatchSceneName: Match_Flat
   _arMatchSceneName: Match_AR
+  _trackEditorSceneName: TrackEditor
 --- !u!4 &1193937064
 Transform:
   m_ObjectHideFlags: 0
@@ -383,7 +385,7 @@ MonoBehaviour:
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
-  m_PanelSettings: {fileID: 0}
+  m_PanelSettings: {fileID: 11400000, guid: f2fc00eff47d5d444b0e4c8011e62543, type: 2}
   m_ParentUI: {fileID: 0}
   sourceAsset: {fileID: 9197481963319205126, guid: 336c4ff82e73b5945bb97c69f04451be, type: 3}
   m_SortingOrder: 0

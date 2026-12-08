@@ -6,7 +6,11 @@
     "UnityEditor.TestRunner",
     "MarbleCraft.Core",
     "MarbleCraft.Sim",
-    "MarbleCraft.Data"
+    "MarbleCraft.Data",
+    "MarbleCraft.AR",
+    "MarbleCraft.UI",
+    "Unity.XR.ARFoundation",
+    "Unity.XR.ARSubsystems"
   ],
   "includePlatforms": [
     "Editor"

@@ -8,6 +8,7 @@
                     <ui:Label text="KP" class="hud-pill-tag" />
                     <ui:Label name="lbl-kp" text="100" class="hud-pill-val" />
                 </ui:VisualElement>
+                <ui:Button name="btn-budget" text="UNLIM: OFF" class="mc-btn-amber hud-mini-btn hud-editor-only" />
                 <ui:VisualElement class="hud-pill">
                     <ui:Label text="LAYER" class="hud-pill-tag" />
                     <ui:Label name="lbl-layer" text="Y0" class="hud-pill-val" />
@@ -16,29 +17,51 @@
                     <ui:Label text="ROT" class="hud-pill-tag" />
                     <ui:Label name="lbl-rot" text="0°" class="hud-pill-val" />
                 </ui:VisualElement>
+                <ui:Button name="btn-channel" text="CH 1" class="mc-btn-amber hud-mini-btn" />
             </ui:VisualElement>
 
             <ui:Label name="lbl-phase" text="BUILD 75s" class="hud-phase-label" />
 
             <ui:VisualElement class="hud-pill-row">
+                <ui:Button name="btn-undo" text="UNDO" class="mc-btn-amber hud-mini-btn" />
+                <ui:Button name="btn-redo" text="REDO" class="mc-btn-amber hud-mini-btn" />
+                <ui:Button name="btn-peek" text="PEEK 2S" class="mc-btn-amber hud-mini-btn" />
+                <ui:Button name="btn-code-modal" text="CODE / QR" class="mc-btn-amber hud-mini-btn" />
+                <ui:Button name="btn-occlusion" text="OCCL: OFF" class="mc-btn-amber hud-mini-btn hud-ar-only" />
+                <ui:Button name="btn-reanchor" text="RE-ANCHOR" class="mc-btn-crimson hud-mini-btn hud-ar-only" />
+                <ui:Button name="btn-puzzles" text="PUZZLES" class="mc-btn-amber hud-mini-btn hud-editor-only" />
+                <ui:Button name="btn-clear" text="CLEAR" class="mc-btn-crimson hud-mini-btn hud-editor-only" />
                 <ui:Button name="btn-reset" text="RESET" class="mc-btn-crimson hud-mini-btn" />
                 <ui:Button name="btn-menu" text="MENU" class="mc-btn-amber hud-mini-btn" />
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <ui:Label name="lbl-tracking-banner" text="" picking-mode="Ignore" class="hud-tracking-banner" />
         <ui:Label name="lbl-toast" text="" picking-mode="Ignore" class="hud-toast" />
+
+        <ui:VisualElement name="aim-reticle" picking-mode="Ignore" class="hud-aim-reticle" />
 
         <ui:VisualElement picking-mode="Ignore" class="hud-mid-row">
             <ui:VisualElement name="tool-rail" class="hud-tool-col">
                 <ui:Button name="btn-layer-up" text="LAYER +" class="mc-btn-amber hud-tool-btn" />
                 <ui:Button name="btn-layer-down" text="LAYER -" class="mc-btn-amber hud-tool-btn" />
                 <ui:Button name="btn-rotate" text="ROT 90°" class="mc-btn-amber hud-tool-btn" />
+                <ui:Button name="btn-snap" text="SNAP: AUTO" class="mc-btn-amber hud-tool-btn" />
                 <ui:Button name="btn-erase" text="ERASE: OFF" class="mc-btn-crimson hud-tool-btn" />
                 <ui:Button name="btn-ready" text="RACE!" class="mc-btn-amber hud-tool-btn" />
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement name="palette-bar" class="hud-bottom-bar" />
+        <ui:VisualElement name="palette-dock" class="hud-bottom-dock">
+            <ui:VisualElement name="category-tabs" class="hud-category-row">
+                <ui:Button name="tab-all" text="ALL" class="hud-cat-tab hud-cat-tab--active" />
+                <ui:Button name="tab-struct" text="STRUCTURAL" class="hud-cat-tab" />
+                <ui:Button name="tab-kinetic" text="KINETIC" class="hud-cat-tab" />
+                <ui:Button name="tab-tactic" text="TACTICAL" class="hud-cat-tab" />
+                <ui:Button name="tab-util" text="UTILITY" class="hud-cat-tab" />
+            </ui:VisualElement>
+            <ui:ScrollView name="palette-bar" mode="Horizontal" horizontal-scroller-visibility="Auto" vertical-scroller-visibility="Hidden" class="hud-bottom-bar" />
+        </ui:VisualElement>
 
         <ui:VisualElement name="result-overlay" class="result-overlay">
             <ui:VisualElement class="mc-steel-panel result-card">
@@ -46,8 +69,49 @@
                 <ui:Label name="lbl-result-sub" text="Time: 0s" class="result-subtitle" />
                 <ui:VisualElement class="result-actions">
                     <ui:Button name="btn-rematch" text="BUILD AGAIN" class="mc-btn-amber result-btn" />
+                    <ui:Button name="btn-copy-code" text="COPY MR1-" class="mc-btn-amber result-btn" />
+                    <ui:Button name="btn-export-qr" text="QR &amp; JSON" class="mc-btn-amber result-btn" />
                     <ui:Button name="btn-result-menu" text="MAIN MENU" class="mc-btn-crimson result-btn" />
                 </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="code-modal-overlay" class="result-overlay modal-backdrop">
+            <ui:VisualElement class="mc-steel-panel code-modal-card">
+                <ui:VisualElement class="modal-header-row">
+                    <ui:Label text="TRACK CODE · QR · JSON · PUZZLES" class="result-title" />
+                    <ui:Button name="btn-modal-close" text="X" class="mc-btn-crimson modal-close-btn" />
+                </ui:VisualElement>
+
+                <ui:Label name="lbl-modal-status" text="Share MR1- codes, scan QR, save/load JSON, or load a Puzzle Gauntlet." class="modal-status-label" />
+
+                <ui:VisualElement class="modal-body-row">
+                    <ui:VisualElement class="modal-left-col">
+                        <ui:Label text="MR1- TRACK CODE" class="modal-section-title" />
+                        <ui:TextField name="txt-track-code" label="" class="modal-textfield" />
+                        <ui:VisualElement class="modal-btn-row">
+                            <ui:Button name="btn-modal-copy" text="COPY CODE" class="mc-btn-amber modal-btn" />
+                            <ui:Button name="btn-modal-import" text="LOAD CODE" class="mc-btn-amber modal-btn" />
+                            <ui:Button name="btn-modal-refresh" text="EXPORT BOARD" class="mc-btn-amber modal-btn" />
+                        </ui:VisualElement>
+
+                        <ui:Label text="JSON FILE STORAGE (PERSISTENT)" class="modal-section-title" />
+                        <ui:TextField name="txt-track-name" label="" value="MyCustomTrack" class="modal-textfield" />
+                        <ui:VisualElement class="modal-btn-row">
+                            <ui:Button name="btn-json-save" text="SAVE JSON" class="mc-btn-amber modal-btn" />
+                            <ui:Button name="btn-json-load" text="LOAD JSON" class="mc-btn-amber modal-btn" />
+                        </ui:VisualElement>
+                        <ui:ScrollView name="saved-tracks-scroll" mode="Horizontal" horizontal-scroller-visibility="Auto" vertical-scroller-visibility="Hidden" class="saved-chips-bar" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="modal-qr-col">
+                        <ui:Label text="IN-APP QR SHARE" class="modal-section-title" />
+                        <ui:VisualElement name="img-qr" class="qr-preview-box" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:Label text="BUILT-IN PUZZLE GAUNTLETS" class="modal-section-title" />
+                <ui:VisualElement name="puzzles-row" class="puzzles-row" />
             </ui:VisualElement>
         </ui:VisualElement>
     </mc:SafeAreaContainer>

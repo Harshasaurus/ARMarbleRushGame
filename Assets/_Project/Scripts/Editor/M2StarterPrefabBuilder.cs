@@ -12,7 +12,7 @@ namespace MarbleCraft.Editor
         private const string MaterialsFolder = "Assets/_Project/Art/Materials";
         private const string MeshesFolder = "Assets/_Project/Art/Meshes";
 
-        /// <summary>Generates separated PhysicsColliderPrefab and VisualPrefab pairs for the 6 starter M2 pieces.</summary>
+        /// <summary>Generates separated PhysicsColliderPrefab and VisualPrefab pairs for all 14 canonical pieces.</summary>
         public static bool TryBuildStarterPrefabPair(
             string pieceId,
             Mesh cubeMesh,
@@ -36,11 +36,35 @@ namespace MarbleCraft.Editor
                 case "bridge_flat_2":
                     BuildBridgeFlat2(cubeMesh, accentMat, out physPrefab, out visPrefab);
                     return true;
+                case "riser_pillar":
+                    BuildRiserPillar(cubeMesh, accentMat, out physPrefab, out visPrefab);
+                    return true;
                 case "booster_em":
                     BuildBoosterEm(cubeMesh, accentMat, out physPrefab, out visPrefab);
                     return true;
                 case "loop_360":
                     BuildLoop360(cubeMesh, accentMat, out physPrefab, out visPrefab);
+                    return true;
+                case "jump_spring":
+                    BuildJumpSpring(cubeMesh, accentMat, out physPrefab, out visPrefab);
+                    return true;
+                case "funnel_spiral":
+                    BuildFunnelSpiral(cubeMesh, accentMat, out physPrefab, out visPrefab);
+                    return true;
+                case "splitter_flipflop":
+                    BuildSplitterFlipFlop(cubeMesh, accentMat, out physPrefab, out visPrefab);
+                    return true;
+                case "bumper_peg":
+                    BuildBumperPeg(cubeMesh, accentMat, out physPrefab, out visPrefab);
+                    return true;
+                case "gel_slow":
+                    BuildGelSlow(cubeMesh, accentMat, out physPrefab, out visPrefab);
+                    return true;
+                case "checkpoint_gate":
+                    BuildCheckpointGate(cubeMesh, accentMat, out physPrefab, out visPrefab);
+                    return true;
+                case "portal_pair":
+                    BuildPortalPair(cubeMesh, accentMat, out physPrefab, out visPrefab);
                     return true;
                 default:
                     physPrefab = null;
@@ -501,9 +525,17 @@ namespace MarbleCraft.Editor
                 "ramp_steep" => new Color(0.18f, 0.82f, 0.75f, 1f),
                 "turn_banked_90" => new Color(0.32f, 0.65f, 0.95f, 1f),
                 "bridge_flat_2" => new Color(0.38f, 0.56f, 0.85f, 1f),
+                "riser_pillar" => new Color(0.76f, 0.54f, 0.30f, 1f),
                 "booster_em" => new Color(1.00f, 0.68f, 0.16f, 1f),
                 "booster_chevron" => new Color(1.00f, 0.90f, 0.24f, 1f),
                 "loop_360" => new Color(0.95f, 0.34f, 0.28f, 1f),
+                "jump_spring" => new Color(1.00f, 0.50f, 0.14f, 1f),
+                "funnel_spiral" => new Color(0.22f, 0.78f, 0.68f, 1f),
+                "splitter_flipflop" => new Color(0.86f, 0.42f, 0.82f, 1f),
+                "bumper_peg" => new Color(0.94f, 0.26f, 0.44f, 1f),
+                "gel_slow" => new Color(0.16f, 0.86f, 0.48f, 1f),
+                "checkpoint_gate" => new Color(1.00f, 0.80f, 0.22f, 1f),
+                "portal_pair" => new Color(0.46f, 0.38f, 0.98f, 1f),
                 _ => new Color(0.24f, 0.72f, 0.88f, 1f)
             };
 
@@ -511,6 +543,355 @@ namespace MarbleCraft.Editor
             var mat = new Material(shader) { color = color };
             AssetDatabase.CreateAsset(mat, matPath);
             return mat;
+        }
+
+        private static PhysicsMaterial EnsurePhysicsMaterialAsset(string key)
+        {
+            if (!AssetDatabase.IsValidFolder(MaterialsFolder))
+            {
+                System.IO.Directory.CreateDirectory(MaterialsFolder);
+                AssetDatabase.Refresh();
+            }
+
+            string path = $"{MaterialsFolder}/M3_{key}.physicMaterial";
+            PhysicsMaterial existing = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(path);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            PhysicsMaterial created = key == "RubberPeg"
+                ? CanonicalPhysicsMaterial.CreateRubberPeg()
+                : CanonicalPhysicsMaterial.CreateGel();
+            created.name = $"M3_{key}";
+            AssetDatabase.CreateAsset(created, path);
+            return created;
+        }
+
+        private static void BuildRiserPillar(Mesh cubeMesh, Material mat, out GameObject physPrefab, out GameObject visPrefab)
+        {
+            var physRoot = new GameObject("riser_pillar_Phys");
+            var visRoot = new GameObject("riser_pillar_Vis");
+            try
+            {
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.50f, 0f), Quaternion.identity, new Vector3(0.68f, 1.00f, 0.68f), "PillarShaft");
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.04f, 0f), Quaternion.identity, new Vector3(0.88f, 0.08f, 0.88f), "BaseCap");
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.96f, 0f), Quaternion.identity, new Vector3(0.88f, 0.08f, 0.88f), "TopCap");
+
+                physPrefab = PrefabUtility.SaveAsPrefabAsset(physRoot, $"{PhysPrefabsFolder}/riser_pillar_Phys.prefab");
+                visPrefab = PrefabUtility.SaveAsPrefabAsset(visRoot, $"{VisPrefabsFolder}/riser_pillar_Vis.prefab");
+            }
+            finally
+            {
+                Object.DestroyImmediate(physRoot);
+                Object.DestroyImmediate(visRoot);
+            }
+        }
+
+        private static void BuildJumpSpring(Mesh cubeMesh, Material mat, out GameObject physPrefab, out GameObject visPrefab)
+        {
+            var physRoot = new GameObject("jump_spring_Phys");
+            var visRoot = new GameObject("jump_spring_Vis");
+            try
+            {
+                AddUChannelSegment(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.025f, 0f), Quaternion.identity, 1.0f, 0.90f, 0.42f, 0.05f);
+
+                var triggerGo = new GameObject("JumpZone");
+                triggerGo.transform.SetParent(physRoot.transform, false);
+                BoxCollider trig = triggerGo.AddComponent<BoxCollider>();
+                trig.isTrigger = true;
+                trig.center = new Vector3(0.05f, 0.28f, 0f);
+                trig.size = new Vector3(0.72f, 0.45f, 0.68f);
+                triggerGo.AddComponent<JumpSpringVolume>();
+
+                Material plateMat = EnsureAccentMaterial("booster_chevron", mat);
+                AddVisualOnlyBox(visRoot.transform, cubeMesh, plateMat, new Vector3(0.08f, 0.09f, 0f), Quaternion.Euler(0f, 0f, 18f), new Vector3(0.55f, 0.03f, 0.50f), "SpringPad");
+
+                physPrefab = PrefabUtility.SaveAsPrefabAsset(physRoot, $"{PhysPrefabsFolder}/jump_spring_Phys.prefab");
+                visPrefab = PrefabUtility.SaveAsPrefabAsset(visRoot, $"{VisPrefabsFolder}/jump_spring_Vis.prefab");
+            }
+            finally
+            {
+                Object.DestroyImmediate(physRoot);
+                Object.DestroyImmediate(visRoot);
+            }
+        }
+
+        private static void BuildFunnelSpiral(Mesh cubeMesh, Material mat, out GameObject physPrefab, out GameObject visPrefab)
+        {
+            var physRoot = new GameObject("funnel_spiral_Phys");
+            var visRoot = new GameObject("funnel_spiral_Vis");
+            try
+            {
+                Mesh funnelMesh = EnsureFunnelBasinMesh();
+
+                var physMeshGo = new GameObject("FunnelBasinMesh");
+                physMeshGo.transform.SetParent(physRoot.transform, false);
+                MeshCollider mc = physMeshGo.AddComponent<MeshCollider>();
+                mc.sharedMesh = funnelMesh;
+                mc.convex = false;
+
+                var visMeshGo = new GameObject("FunnelBasinMeshVis");
+                visMeshGo.transform.SetParent(visRoot.transform, false);
+                visMeshGo.AddComponent<MeshFilter>().sharedMesh = funnelMesh;
+                visMeshGo.AddComponent<MeshRenderer>().sharedMaterial = mat;
+
+                // Lower exit U-chute catching marble from (0.5, 0.5) center throat and guiding smoothly downhill out +X exit.
+                // Tilts down -11 deg toward +X so vertically dropped marbles gain forward exit velocity immediately.
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0.55f, 0.20f, 0.25f), Quaternion.Euler(0f, 0f, -11f), new Vector3(1.85f, 0.05f, 1.35f), "Deck");
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(-0.36f, 0.42f, 0.25f), Quaternion.identity, new Vector3(0.08f, 0.52f, 1.35f), "BackStop");
+                // Angled side deflector wall guiding Z=+0.50 catches neatly toward Z=0.00 (+X exit)
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0.58f, 0.36f, 0.72f), Quaternion.Euler(0f, 22f, 0f), new Vector3(1.65f, 0.44f, 0.08f), "RailFunnelPosZ");
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0.55f, 0.36f, -0.41f), Quaternion.identity, new Vector3(1.85f, 0.44f, 0.07f), "RailFunnelNegZ");
+
+                physPrefab = PrefabUtility.SaveAsPrefabAsset(physRoot, $"{PhysPrefabsFolder}/funnel_spiral_Phys.prefab");
+                visPrefab = PrefabUtility.SaveAsPrefabAsset(visRoot, $"{VisPrefabsFolder}/funnel_spiral_Vis.prefab");
+            }
+            finally
+            {
+                Object.DestroyImmediate(physRoot);
+                Object.DestroyImmediate(visRoot);
+            }
+        }
+
+        private static Mesh EnsureFunnelBasinMesh()
+        {
+            if (!AssetDatabase.IsValidFolder(MeshesFolder))
+            {
+                System.IO.Directory.CreateDirectory(MeshesFolder);
+                AssetDatabase.Refresh();
+            }
+
+            string meshPath = $"{MeshesFolder}/funnel_spiral_Basin.asset";
+            Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            if (existing == null)
+            {
+                existing = new Mesh { name = "funnel_spiral_Basin" };
+                AssetDatabase.CreateAsset(existing, meshPath);
+            }
+
+            // Two-sided thick conical funnel centered at (0.5, y, 0.5):
+            // Top rim radius=0.95 at y=1.55 tapering smoothly down to inner open drop throat radius=0.36 at y=0.58.
+            const int segs = 32;
+            const int rings = 4; // outer top rim, inner top rim, inner throat, outer throat
+            Vector3 center = new Vector3(0.5f, 0f, 0.5f);
+            float[] radii = { 0.96f, 0.91f, 0.40f, 0.45f };
+            float[] heights = { 1.72f, 1.62f, 0.80f, 0.74f };
+
+            var verts = new Vector3[segs * rings];
+            var tris = new int[segs * rings * 6];
+
+            for (int r = 0; r < rings; r++)
+            {
+                for (int s = 0; s < segs; s++)
+                {
+                    float a = (float)s / segs * Mathf.PI * 2f;
+                    verts[r * segs + s] = center + new Vector3(Mathf.Cos(a) * radii[r], heights[r], Mathf.Sin(a) * radii[r]);
+                }
+            }
+
+            int tri = 0;
+            for (int r = 0; r < rings; r++)
+            {
+                int rNext = (r + 1) % rings;
+                for (int s = 0; s < segs; s++)
+                {
+                    int sNext = (s + 1) % segs;
+                    int a0 = r * segs + s;
+                    int a1 = r * segs + sNext;
+                    int b0 = rNext * segs + s;
+                    int b1 = rNext * segs + sNext;
+
+                    tris[tri++] = a0;
+                    tris[tri++] = b1;
+                    tris[tri++] = a1;
+                    tris[tri++] = a0;
+                    tris[tri++] = b0;
+                    tris[tri++] = b1;
+                }
+            }
+
+            existing.Clear();
+            existing.vertices = verts;
+            existing.triangles = tris;
+            existing.RecalculateNormals();
+            existing.RecalculateBounds();
+            EditorUtility.SetDirty(existing);
+            AssetDatabase.SaveAssets();
+            return existing;
+        }
+
+        private static void BuildSplitterFlipFlop(Mesh cubeMesh, Material mat, out GameObject physPrefab, out GameObject visPrefab)
+        {
+            var physRoot = new GameObject("splitter_flipflop_Phys");
+            var visRoot = new GameObject("splitter_flipflop_Vis");
+            try
+            {
+                // Entry U-chute (-0.50..+0.05) opening onto clear wide fork deck (+0.05..+1.50) exiting cleanly toward +Z and -Z
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0.50f, 0.025f, 0f), Quaternion.identity, new Vector3(2.0f, 0.05f, 1.00f), "Deck");
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(-0.225f, 0.235f, -0.41f), Quaternion.identity, new Vector3(0.55f, 0.42f, 0.07f), "RailL");
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(-0.225f, 0.235f, 0.41f), Quaternion.identity, new Vector3(0.55f, 0.42f, 0.07f), "RailR");
+                // Center wedge diverter apex + outer guide backstop near x=+1.46
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(1.44f, 0.235f, 0f), Quaternion.identity, new Vector3(0.08f, 0.42f, 0.28f), "CenterWedge");
+
+                var paddleGo = new GameObject("MechanicalPaddle");
+                paddleGo.transform.SetParent(physRoot.transform, false);
+                paddleGo.transform.localPosition = new Vector3(0.64f, 0.20f, 0f);
+                var visPaddle = new GameObject("MechanicalPaddleVis");
+                visPaddle.transform.SetParent(visRoot.transform, false);
+                visPaddle.transform.localPosition = new Vector3(0.64f, 0.20f, 0f);
+                AddVisualOnlyBox(visPaddle.transform, cubeMesh, EnsureAccentMaterial("booster_chevron", mat), Vector3.zero, Quaternion.identity, new Vector3(0.56f, 0.24f, 0.06f), "Blade");
+
+                var triggerGo = new GameObject("SplitterTrigger");
+                triggerGo.transform.SetParent(physRoot.transform, false);
+                BoxCollider trig = triggerGo.AddComponent<BoxCollider>();
+                trig.isTrigger = true;
+                trig.center = new Vector3(0.52f, 0.28f, 0f);
+                trig.size = new Vector3(0.24f, 0.45f, 0.70f);
+                SplitterPaddle splitter = triggerGo.AddComponent<SplitterPaddle>();
+                var sObj = new SerializedObject(splitter);
+                sObj.FindProperty("_paddleTransform").objectReferenceValue = paddleGo.transform;
+                sObj.ApplyModifiedPropertiesWithoutUndo();
+
+                physPrefab = PrefabUtility.SaveAsPrefabAsset(physRoot, $"{PhysPrefabsFolder}/splitter_flipflop_Phys.prefab");
+                visPrefab = PrefabUtility.SaveAsPrefabAsset(visRoot, $"{VisPrefabsFolder}/splitter_flipflop_Vis.prefab");
+            }
+            finally
+            {
+                Object.DestroyImmediate(physRoot);
+                Object.DestroyImmediate(visRoot);
+            }
+        }
+
+        private static void BuildBumperPeg(Mesh cubeMesh, Material mat, out GameObject physPrefab, out GameObject visPrefab)
+        {
+            var physRoot = new GameObject("bumper_peg_Phys");
+            var visRoot = new GameObject("bumper_peg_Vis");
+            try
+            {
+                AddPart(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.025f, 0f), Quaternion.identity, new Vector3(1.00f, 0.05f, 0.94f), "Deck");
+
+                // High-restitution central rubber peg (0.88 bounciness)
+                PhysicsMaterial rubberMat = EnsurePhysicsMaterialAsset("RubberPeg");
+                var pegGo = new GameObject("BumperPegCol");
+                pegGo.transform.SetParent(physRoot.transform, false);
+                pegGo.transform.localPosition = new Vector3(0f, 0.26f, 0f);
+                CapsuleCollider pegCol = pegGo.AddComponent<CapsuleCollider>();
+                pegCol.radius = 0.20f;
+                pegCol.height = 0.48f;
+                pegCol.sharedMaterial = rubberMat;
+
+                Mesh cylMesh = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx") ?? cubeMesh;
+                var visPeg = new GameObject("BumperPegVis");
+                visPeg.transform.SetParent(visRoot.transform, false);
+                visPeg.transform.localPosition = new Vector3(0f, 0.26f, 0f);
+                visPeg.transform.localScale = new Vector3(0.40f, 0.22f, 0.40f);
+                visPeg.AddComponent<MeshFilter>().sharedMesh = cylMesh;
+                visPeg.AddComponent<MeshRenderer>().sharedMaterial = mat;
+
+                physPrefab = PrefabUtility.SaveAsPrefabAsset(physRoot, $"{PhysPrefabsFolder}/bumper_peg_Phys.prefab");
+                visPrefab = PrefabUtility.SaveAsPrefabAsset(visRoot, $"{VisPrefabsFolder}/bumper_peg_Vis.prefab");
+            }
+            finally
+            {
+                Object.DestroyImmediate(physRoot);
+                Object.DestroyImmediate(visRoot);
+            }
+        }
+
+        private static void BuildGelSlow(Mesh cubeMesh, Material mat, out GameObject physPrefab, out GameObject visPrefab)
+        {
+            var physRoot = new GameObject("gel_slow_Phys");
+            var visRoot = new GameObject("gel_slow_Vis");
+            try
+            {
+                AddUChannelSegment(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.025f, 0f), Quaternion.identity, 1.0f, 0.90f, 0.42f, 0.05f);
+
+                PhysicsMaterial gelMat = EnsurePhysicsMaterialAsset("GelSlow");
+                Transform deckTf = physRoot.transform.Find("Deck");
+                if (deckTf != null && deckTf.TryGetComponent<BoxCollider>(out BoxCollider deckCol))
+                {
+                    deckCol.sharedMaterial = gelMat;
+                }
+
+                var triggerGo = new GameObject("GelZone");
+                triggerGo.transform.SetParent(physRoot.transform, false);
+                BoxCollider trig = triggerGo.AddComponent<BoxCollider>();
+                trig.isTrigger = true;
+                trig.center = new Vector3(0f, 0.28f, 0f);
+                trig.size = new Vector3(0.76f, 0.45f, 0.70f);
+                triggerGo.AddComponent<GelSlowVolume>();
+
+                AddVisualOnlyBox(visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.058f, 0f), Quaternion.identity, new Vector3(0.72f, 0.02f, 0.62f), "GelStrip");
+
+                physPrefab = PrefabUtility.SaveAsPrefabAsset(physRoot, $"{PhysPrefabsFolder}/gel_slow_Phys.prefab");
+                visPrefab = PrefabUtility.SaveAsPrefabAsset(visRoot, $"{VisPrefabsFolder}/gel_slow_Vis.prefab");
+            }
+            finally
+            {
+                Object.DestroyImmediate(physRoot);
+                Object.DestroyImmediate(visRoot);
+            }
+        }
+
+        private static void BuildCheckpointGate(Mesh cubeMesh, Material mat, out GameObject physPrefab, out GameObject visPrefab)
+        {
+            var physRoot = new GameObject("checkpoint_gate_Phys");
+            var visRoot = new GameObject("checkpoint_gate_Vis");
+            try
+            {
+                AddUChannelSegment(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.025f, 0f), Quaternion.identity, 1.0f, 0.90f, 0.42f, 0.05f);
+
+                var triggerGo = new GameObject("CheckpointZone");
+                triggerGo.transform.SetParent(physRoot.transform, false);
+                BoxCollider trig = triggerGo.AddComponent<BoxCollider>();
+                trig.isTrigger = true;
+                trig.center = new Vector3(0f, 0.30f, 0f);
+                trig.size = new Vector3(0.55f, 0.50f, 0.72f);
+                triggerGo.AddComponent<CheckpointGateVolume>();
+
+                AddVisualOnlyBox(visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.45f, -0.43f), Quaternion.identity, new Vector3(0.12f, 0.80f, 0.08f), "ArchL");
+                AddVisualOnlyBox(visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.45f, 0.43f), Quaternion.identity, new Vector3(0.12f, 0.80f, 0.08f), "ArchR");
+                AddVisualOnlyBox(visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.84f, 0f), Quaternion.identity, new Vector3(0.14f, 0.10f, 0.94f), "ArchBanner");
+
+                physPrefab = PrefabUtility.SaveAsPrefabAsset(physRoot, $"{PhysPrefabsFolder}/checkpoint_gate_Phys.prefab");
+                visPrefab = PrefabUtility.SaveAsPrefabAsset(visRoot, $"{VisPrefabsFolder}/checkpoint_gate_Vis.prefab");
+            }
+            finally
+            {
+                Object.DestroyImmediate(physRoot);
+                Object.DestroyImmediate(visRoot);
+            }
+        }
+
+        private static void BuildPortalPair(Mesh cubeMesh, Material mat, out GameObject physPrefab, out GameObject visPrefab)
+        {
+            var physRoot = new GameObject("portal_pair_Phys");
+            var visRoot = new GameObject("portal_pair_Vis");
+            try
+            {
+                AddUChannelSegment(physRoot.transform, visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.025f, 0f), Quaternion.identity, 1.0f, 0.90f, 0.42f, 0.05f);
+
+                var triggerGo = new GameObject("PortalZone");
+                triggerGo.transform.SetParent(physRoot.transform, false);
+                BoxCollider trig = triggerGo.AddComponent<BoxCollider>();
+                trig.isTrigger = true;
+                trig.center = new Vector3(-0.15f, 0.30f, 0f);
+                trig.size = new Vector3(0.42f, 0.50f, 0.70f);
+                triggerGo.AddComponent<PortalLinkVolume>();
+
+                AddVisualOnlyBox(visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.46f, -0.42f), Quaternion.identity, new Vector3(0.16f, 0.82f, 0.08f), "PortalPostL");
+                AddVisualOnlyBox(visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.46f, 0.42f), Quaternion.identity, new Vector3(0.16f, 0.82f, 0.08f), "PortalPostR");
+                AddVisualOnlyBox(visRoot.transform, cubeMesh, mat, new Vector3(0f, 0.86f, 0f), Quaternion.identity, new Vector3(0.18f, 0.10f, 0.92f), "PortalRingTop");
+
+                physPrefab = PrefabUtility.SaveAsPrefabAsset(physRoot, $"{PhysPrefabsFolder}/portal_pair_Phys.prefab");
+                visPrefab = PrefabUtility.SaveAsPrefabAsset(visRoot, $"{VisPrefabsFolder}/portal_pair_Vis.prefab");
+            }
+            finally
+            {
+                Object.DestroyImmediate(physRoot);
+                Object.DestroyImmediate(visRoot);
+            }
         }
     }
 }

@@ -124,5 +124,23 @@ namespace MarbleCraft.Sim
 
             return SocketMask.None;
         }
+
+        /// <summary>Converts a single cardinal SocketMask face to a horizontal grid delta.</summary>
+        public static GridOffset FaceToDelta(SocketMask singleFace)
+        {
+            switch (singleFace)
+            {
+                case SocketMask.PosX:
+                    return new GridOffset(1, 0, 0);
+                case SocketMask.NegX:
+                    return new GridOffset(-1, 0, 0);
+                case SocketMask.PosZ:
+                    return new GridOffset(0, 0, 1);
+                case SocketMask.NegZ:
+                    return new GridOffset(0, 0, -1);
+                default:
+                    return default;
+            }
+        }
     }
 }

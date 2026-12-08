@@ -7,6 +7,13 @@ namespace MarbleCraft.Sim
         private readonly PieceSpec[] _specs;
         private readonly SolvabilityBfs _bfs;
         private readonly CommandRateLimiter _rateLimiter;
+        private bool _unlimitedBudget;
+
+        /// <summary>True when placement skips KP charges and refunds (e.g., Track Editor sandbox).</summary>
+        public bool UnlimitedBudget => _unlimitedBudget;
+
+        /// <summary>Enables or disables KP budget charges without mutating existing GridWorld KP counts.</summary>
+        public void SetUnlimitedBudget(bool unlimited) => _unlimitedBudget = unlimited;
 
         /// <summary>Creates a validator bound to a canonical GridWorld and baked PieceSpec lookup.</summary>
         public PlacementValidator(
@@ -86,7 +93,7 @@ namespace MarbleCraft.Sim
                 return PlacementResult.Fail(RejectReason.PieceCap, currentKp);
             }
 
-            if (ownerSlot != 0 && currentKp < spec.KpCost)
+            if (ownerSlot != 0 && !_unlimitedBudget && currentKp < spec.KpCost)
             {
                 return PlacementResult.Fail(RejectReason.InsufficientKP, currentKp);
             }
@@ -112,12 +119,69 @@ namespace MarbleCraft.Sim
                 return PlacementResult.Fail(RejectReason.BlocksFinish, currentKp);
             }
 
-            if (ownerSlot != 0)
+            if (ownerSlot != 0 && !_unlimitedBudget)
             {
                 _world.AddOwnerKp(ownerSlot, -spec.KpCost);
             }
 
             return PlacementResult.Success(_world.GetOwnerKp(ownerSlot), slot);
+        }
+
+        /// <summary>Evaluates whether placing a piece at origin/rotStepsY would succeed without mutating state or rate limiter.</summary>
+        public RejectReason PreviewPlacement(
+            ushort paletteIndex,
+            GridCoord origin,
+            byte rotStepsY,
+            byte ownerSlot)
+        {
+            if (_specs == null || paletteIndex >= _specs.Length || !_specs[paletteIndex].IsValid)
+            {
+                return RejectReason.InvalidPiece;
+            }
+
+            PieceSpec spec = _specs[paletteIndex];
+            byte normalizedRot = GridRotation.NormalizeSteps(rotStepsY);
+            GridOffset[] offsets = spec.OccupiedOffsets;
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                GridCoord cell = GridRotation.LocalToWorld(origin, offsets[i], normalizedRot);
+                if (!cell.IsInBounds() || !_world.IsOwnerCellAllowed(ownerSlot, cell))
+                {
+                    return RejectReason.OutOfBounds;
+                }
+
+                if (GridWorld.IsProtectedHalo(cell))
+                {
+                    return RejectReason.ProtectedHalo;
+                }
+
+                if (_world.IsOccupied(cell))
+                {
+                    return RejectReason.CellOccupied;
+                }
+            }
+
+            if (_world.TotalPieceCount >= SimConstants.MaxBoardPieces)
+            {
+                return RejectReason.PieceCap;
+            }
+
+            if (ownerSlot != 0 && _world.GetOwnerPieceCount(ownerSlot) >= SimConstants.MaxPiecesPerPlayer)
+            {
+                return RejectReason.PieceCap;
+            }
+
+            if (spec.MaxPerPlayer > 0 && _world.GetOwnerPaletteCount(ownerSlot, paletteIndex) >= spec.MaxPerPlayer)
+            {
+                return RejectReason.PieceCap;
+            }
+
+            if (ownerSlot != 0 && !_unlimitedBudget && _world.GetOwnerKp(ownerSlot) < spec.KpCost)
+            {
+                return RejectReason.InsufficientKP;
+            }
+
+            return RejectReason.None;
         }
 
         /// <summary>Validates and removes an owned piece at cellCoord, refunding 100% of KP during build phase.</summary>
@@ -158,7 +222,10 @@ namespace MarbleCraft.Sim
             PieceSpec spec = _specs[occ.PaletteIndex];
             int removedSlot = occ.RecordIndex;
             _world.RemoveRecordRaw(removedSlot, spec);
-            _world.AddOwnerKp(requesterSlot, spec.KpCost);
+            if (!_unlimitedBudget)
+            {
+                _world.AddOwnerKp(requesterSlot, spec.KpCost);
+            }
 
             return PlacementResult.Success(_world.GetOwnerKp(requesterSlot), removedSlot);
         }

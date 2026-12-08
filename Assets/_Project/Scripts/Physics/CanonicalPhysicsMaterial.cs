@@ -17,5 +17,31 @@ namespace MarbleCraft.Physics
                 bounceCombine = PhysicsMaterialCombine.Minimum
             };
         }
+
+        /// <summary>Creates high-restitution rubber material (0.88 bounciness) for kinetic bumper pegs.</summary>
+        public static PhysicsMaterial CreateRubberPeg()
+        {
+            return new PhysicsMaterial("MarbleCraft_RubberPeg")
+            {
+                dynamicFriction = 0.04f,
+                staticFriction = 0.04f,
+                bounciness = 0.88f,
+                frictionCombine = PhysicsMaterialCombine.Minimum,
+                bounceCombine = PhysicsMaterialCombine.Maximum
+            };
+        }
+
+        /// <summary>Creates high-friction viscous gel material (0.80 friction) for gel_slow pads.</summary>
+        public static PhysicsMaterial CreateGel()
+        {
+            return new PhysicsMaterial("MarbleCraft_GelSlow")
+            {
+                dynamicFriction = 0.80f,
+                staticFriction = 0.80f,
+                bounciness = 0.01f,
+                frictionCombine = PhysicsMaterialCombine.Maximum,
+                bounceCombine = PhysicsMaterialCombine.Minimum
+            };
+        }
     }
 }
