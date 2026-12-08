@@ -536,6 +536,8 @@ namespace MarbleCraft.App
         private void HandlePieceSelected(ushort paletteIndex)
         {
             _hud?.SetPortalChannel(_portalChannel, IsPortalSelected(paletteIndex));
+            bool buildPhase = _isLocked && _matchLink != null && (_matchLink.StateRunner.Phase == MatchPhase.BuildPhase || _matchLink.StateRunner.Phase == MatchPhase.UpgradeBuildPhase);
+            _extensionController?.Refresh(_matchLink, _hud, buildPhase && !_eraseMode && (_codeModal == null || !_codeModal.IsOpen), paletteIndex);
         }
 
         private void HandleLayerDelta(int delta)
@@ -620,6 +622,9 @@ namespace MarbleCraft.App
         {
             _portalChannel = (byte)((_portalChannel & 3) + 1);
             _hud?.SetPortalChannel(_portalChannel, true);
+            _extensionController?.SetPortalChannel(_portalChannel);
+            bool buildPhase = _isLocked && _matchLink != null && (_matchLink.StateRunner.Phase == MatchPhase.BuildPhase || _matchLink.StateRunner.Phase == MatchPhase.UpgradeBuildPhase);
+            _extensionController?.Refresh(_matchLink, _hud, buildPhase && !_eraseMode && (_codeModal == null || !_codeModal.IsOpen));
         }
 
         private void HandleOpenCodeModal() => _codeModal?.Open(focusPuzzles: false);

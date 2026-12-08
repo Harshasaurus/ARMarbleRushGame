@@ -172,6 +172,16 @@ namespace MarbleCraft.Tests.PlayMode
                 Assert.AreEqual(new GridCoord(6, 0, 4), ext.AnchorRecord.Origin);
                 Assert.IsTrue(ext.TryExtendPrimary(link, null, allowVisible: true));
                 Assert.IsTrue(link.World.IsOccupied(new GridCoord(8, 0, 4)));
+
+                // Switching selected piece type refreshes shadow preview to the newly selected piece (turn_banked_90 = index 2)
+                ext.Refresh(link, null, allowVisible: true, targetPaletteOverride: 2);
+                Assert.GreaterOrEqual(ext.CandidateCount, 1);
+                Vector3 nextTurnWorld = mapper.SimToWorld(new Vector3(10.5f, 0.025f, 4.5f));
+                var turnShadowRay = new Ray(nextTurnWorld + Vector3.up * 0.5f, Vector3.down);
+                Assert.IsTrue(ext.TryRaycastShadow(turnShadowRay, out ExtensionCandidate turnCand, out _, out _));
+                Assert.AreEqual(2, turnCand.PaletteIndex, "Changed piece type must appear as extension shadow preview.");
+                Assert.IsTrue(ext.PlaceCandidate(turnCand, link, null, allowVisible: true));
+                Assert.IsTrue(link.World.IsOccupied(new GridCoord(10, 0, 4)));
             }
             finally
             {

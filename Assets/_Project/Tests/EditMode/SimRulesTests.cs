@@ -319,6 +319,19 @@ namespace MarbleCraft.Tests.EditMode
             {
                 TrackExtensionAssist.CollectSamePieceExtensions(world, validator, _specs, bridgeRec, 1, buffer);
             }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+
+            // Cross-piece extension: switching selected piece type updates open-end shadow to new piece type
+            // Bridge at (6, 0, 4) -> switch selection to turn_banked_90 (index 2) -> aligned at (8, 0, 4)
+            int turnCount = TrackExtensionAssist.CollectExtensionsForPiece(world, validator, _specs, bridgeRec, 2, 0, 1, buffer);
+            Assert.GreaterOrEqual(turnCount, 1);
+            Assert.AreEqual(2, buffer[0].PaletteIndex);
+            Assert.AreEqual(new GridCoord(8, 0, 4), buffer[0].Origin);
+
+            // Downhill ramp at (4, 4, 2) -> switch to flush booster_em (index 5) connects at same exit Y=4!
+            int boosterCount = TrackExtensionAssist.CollectExtensionsForPiece(world, validator, _specs, rampRec, 5, 0, 1, buffer);
+            Assert.GreaterOrEqual(boosterCount, 1);
+            Assert.AreEqual(5, buffer[0].PaletteIndex);
+            Assert.AreEqual(new GridCoord(5, 4, 2), buffer[0].Origin);
         }
     }
 }

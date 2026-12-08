@@ -17,6 +17,7 @@ namespace MarbleCraft.App
         private bool _hasAnchor;
         private PlacedPieceRecord _anchor;
         private int _candidateCount;
+        private byte _portalChannel = 1;
 
         public int CandidateCount => _candidateCount;
         public bool HasAnchor => _hasAnchor;
@@ -27,6 +28,9 @@ namespace MarbleCraft.App
             _shadowPool = new ExtensionShadowPool(mapper, arenaRoot);
             _shadowPool.Initialize(registry, prewarmPerPiece: 1);
         }
+
+        public void SetPortalChannel(byte portalChannel)
+            => _portalChannel = portalChannel >= 1 && portalChannel <= 4 ? portalChannel : (byte)1;
 
         public void SetAnchor(PlacedPieceRecord record, LocalMatchLink link, MatchHudPresenter hud, bool allowVisible)
         {
@@ -71,7 +75,7 @@ namespace MarbleCraft.App
             Refresh(link, hud, allowVisible);
         }
 
-        public void Refresh(LocalMatchLink link, MatchHudPresenter hud, bool allowVisible)
+        public void Refresh(LocalMatchLink link, MatchHudPresenter hud, bool allowVisible, ushort? targetPaletteOverride = null)
         {
             if (!_hasAnchor || !allowVisible || link == null)
             {
@@ -81,11 +85,20 @@ namespace MarbleCraft.App
                 return;
             }
 
-            _candidateCount = TrackExtensionAssist.CollectSamePieceExtensions(
+            ushort targetPalette = targetPaletteOverride ?? (hud != null ? hud.SelectedPaletteIndex : _anchor.PaletteIndex);
+            byte candidateFlags = 0;
+            if (link.Specs != null && targetPalette < link.Specs.Length && link.Specs[targetPalette].PieceId == "portal_pair")
+            {
+                candidateFlags = _portalChannel;
+            }
+
+            _candidateCount = TrackExtensionAssist.CollectExtensionsForPiece(
                 link.World,
                 link.Validator,
                 link.Specs,
                 _anchor,
+                targetPalette,
+                candidateFlags,
                 1,
                 _candidates);
 
