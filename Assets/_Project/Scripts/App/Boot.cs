@@ -19,8 +19,9 @@ namespace MarbleCraft.App
 
             registry.Register<IEventBus>(eventBus);
             registry.Register<ISettingsService>(settings);
+            QualityTierController.Apply(settings.Quality);
 
-            Log.Info("Boot", $"Initialized M0 services (RenderScale={settings.RenderScale:0.000}, Quality={settings.Quality}).");
+            Log.Info("Boot", $"Initialized M7 services (RenderScale={settings.RenderScale:0.000}, Quality={settings.Quality}).");
             await SceneManager.LoadSceneAsync(_mainMenuSceneName);
         }
 

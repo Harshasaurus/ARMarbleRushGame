@@ -29,6 +29,7 @@ namespace MarbleCraft.App
             }
 
             _settings = new SettingsService();
+            QualityTierController.Apply(_settings.Quality);
             _presenter = new MainMenuPresenter(_uiDocument.rootVisualElement, _settings);
             _presenter.PlayFlatRequested += HandlePlayFlatRequested;
             _presenter.PlayARRequested += HandlePlayARRequested;
@@ -120,6 +121,7 @@ namespace MarbleCraft.App
                 _ => QualityTier.High
             };
             _settings.Save();
+            QualityTierController.Apply(_settings.Quality);
             _presenter?.UpdateQualityLabel(_settings.Quality);
         }
 

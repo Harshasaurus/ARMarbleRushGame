@@ -74,6 +74,7 @@ namespace MarbleCraft.App
             }
 
             _settings = new SettingsService();
+            QualityTierController.Apply(_settings.Quality);
             ISettingsService settings = _settings;
             _origin = new FixedPoseOrigin();
             _mapper = new ArenaMapper(_arenaRoot, settings.RenderScale);

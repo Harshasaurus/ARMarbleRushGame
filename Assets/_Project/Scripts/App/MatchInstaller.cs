@@ -124,6 +124,7 @@ namespace MarbleCraft.App
             }
 
             _settings = new SettingsService();
+            QualityTierController.Apply(_settings.Quality, _directionalLight, _occlusionController, enableOcclusionInHigh: true);
             ISettingsService settings = _settings;
             float initialScale = Mathf.Clamp(settings.RenderScale, 0.035f, 0.065f);
             _mapper = new ArenaMapper(_arenaRoot, initialScale);

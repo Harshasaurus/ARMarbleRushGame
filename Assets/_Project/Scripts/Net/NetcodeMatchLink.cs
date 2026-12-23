@@ -1047,22 +1047,23 @@ namespace MarbleCraft.Net
         {
             if (!_isHost || _hostAuthoritative == null || _networkManager == null || !_networkManager.IsListening) return;
             int count = _hostAuthoritative.PhysicsRunner.CopySnapshotsTo(_snapshotBuffer);
-            using var writer = new FastBufferWriter(16 + count * 48, Allocator.Temp);
-            writer.WriteValueSafe(_hostAuthoritative.PhysicsRunner.ElapsedRaceTimeSec);
-            writer.WriteValueSafe((byte)count);
-            for (int i = 0; i < count; i++)
+            int packetSize = QuantizedSnapshotCodec.ComputePacketSize(count);
+            FastBufferWriter writer = new FastBufferWriter(packetSize, Allocator.Temp);
+            try
             {
-                MarbleSnapshot s = _snapshotBuffer[i];
-                writer.WriteValueSafe(s.MarbleId);
-                writer.WriteValueSafe(s.OwnerSlot);
-                writer.WriteValueSafe(s.Position);
-                writer.WriteValueSafe(s.Rotation);
-                writer.WriteValueSafe(s.Velocity);
-                writer.WriteValueSafe(s.StateFlags);
-                writer.WriteValueSafe(s.FinishTimeSec);
-            }
+                writer.WriteValueSafe(_hostAuthoritative.PhysicsRunner.ElapsedRaceTimeSec);
+                writer.WriteValueSafe((byte)count);
+                for (int i = 0; i < count; i++)
+                {
+                    QuantizedSnapshotCodec.WriteMarble(ref writer, in _snapshotBuffer[i]);
+                }
 
-            _networkManager.CustomMessagingManager.SendNamedMessageToAll(MsgRaceSnap, writer, NetworkDelivery.Unreliable);
+                _networkManager.CustomMessagingManager.SendNamedMessageToAll(MsgRaceSnap, writer, NetworkDelivery.Unreliable);
+            }
+            finally
+            {
+                writer.Dispose();
+            }
         }
 
         private void OnNetRaceSnap(ulong senderId, FastBufferReader reader)
@@ -1073,14 +1074,7 @@ namespace MarbleCraft.Net
             int safeCount = Mathf.Min(count, _snapshotBuffer.Length);
             for (int i = 0; i < safeCount; i++)
             {
-                reader.ReadValueSafe(out byte id);
-                reader.ReadValueSafe(out byte owner);
-                reader.ReadValueSafe(out Vector3 pos);
-                reader.ReadValueSafe(out Quaternion rot);
-                reader.ReadValueSafe(out Vector3 vel);
-                reader.ReadValueSafe(out byte flags);
-                reader.ReadValueSafe(out float finishTimeSec);
-                _snapshotBuffer[i] = new MarbleSnapshot(id, owner, pos, rot, vel, flags, finishTimeSec);
+                _snapshotBuffer[i] = QuantizedSnapshotCodec.ReadMarble(ref reader);
             }
 
             SnapshotReceived?.Invoke(new RaceSnapshotFrame(elapsed, safeCount, _snapshotBuffer));
