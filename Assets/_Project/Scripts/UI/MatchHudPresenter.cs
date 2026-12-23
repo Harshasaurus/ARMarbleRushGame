@@ -49,6 +49,7 @@ namespace MarbleCraft.UI
         private readonly Button _channelBtn;
         private readonly Button _occlusionBtn;
         private readonly Button _reanchorBtn;
+        private readonly Button _sfxBtn;
 
         private readonly Button _tabAll;
         private readonly Button _tabStruct;
@@ -101,6 +102,7 @@ namespace MarbleCraft.UI
         public event Action ExportQrRequested;
         public event Action OcclusionToggled;
         public event Action ReanchorRequested;
+        public event Action AudioToggleRequested;
 
         /// <summary>Binds HUD elements and builds all valid registry pieces into the scrollable category palette.</summary>
         public MatchHudPresenter(VisualElement root, PieceRegistrySO registry, bool isTrackEditorMode = false, bool isArMode = false)
@@ -137,6 +139,7 @@ namespace MarbleCraft.UI
             _channelBtn = _root.Q<Button>("btn-channel");
             _occlusionBtn = _root.Q<Button>("btn-occlusion");
             _reanchorBtn = _root.Q<Button>("btn-reanchor");
+            _sfxBtn = _root.Q<Button>("btn-sfx");
 
             _tabAll = _root.Q<Button>("tab-all");
             _tabStruct = _root.Q<Button>("tab-struct");
@@ -209,7 +212,17 @@ namespace MarbleCraft.UI
             }
         }
 
-        /// <summary>Updates active Undo/Redo interactable states cleanly.</summary>
+        /// <summary>Updates Audio SFX/Music button label cleanly.</summary>
+        public void SetAudioMuted(bool muted)
+        {
+            if (_sfxBtn != null)
+            {
+                _sfxBtn.text = muted ? "SFX: OFF" : "SFX: ON";
+                _sfxBtn.EnableInClassList("hud-erase-active", muted);
+            }
+        }
+
+        /// <summary>Updates Undo/Redo interactable states cleanly.</summary>
         public void SetUndoRedoState(bool canUndo, bool canRedo)
         {
             _undoBtn?.SetEnabled(canUndo);
@@ -606,6 +619,7 @@ namespace MarbleCraft.UI
             if (_channelBtn != null) _channelBtn.clicked += OnChannel;
             if (_occlusionBtn != null) _occlusionBtn.clicked += OnOcclusion;
             if (_reanchorBtn != null) _reanchorBtn.clicked += OnReanchor;
+            if (_sfxBtn != null) _sfxBtn.clicked += OnAudioToggle;
             if (_rematchBtn != null) _rematchBtn.clicked += OnReset;
             if (_copyCodeBtn != null) _copyCodeBtn.clicked += OnCopyCode;
             if (_exportQrBtn != null) _exportQrBtn.clicked += OnExportQr;
@@ -639,6 +653,7 @@ namespace MarbleCraft.UI
             if (_channelBtn != null) _channelBtn.clicked -= OnChannel;
             if (_occlusionBtn != null) _occlusionBtn.clicked -= OnOcclusion;
             if (_reanchorBtn != null) _reanchorBtn.clicked -= OnReanchor;
+            if (_sfxBtn != null) _sfxBtn.clicked -= OnAudioToggle;
             if (_rematchBtn != null) _rematchBtn.clicked -= OnReset;
             if (_copyCodeBtn != null) _copyCodeBtn.clicked -= OnCopyCode;
             if (_exportQrBtn != null) _exportQrBtn.clicked -= OnExportQr;
@@ -672,6 +687,7 @@ namespace MarbleCraft.UI
         private void OnExportQr() => ExportQrRequested?.Invoke();
         private void OnOcclusion() => OcclusionToggled?.Invoke();
         private void OnReanchor() => ReanchorRequested?.Invoke();
+        private void OnAudioToggle() => AudioToggleRequested?.Invoke();
 
         private void OnTabAll() => SetCategoryFilter(-1);
         private void OnTabStruct() => SetCategoryFilter((int)PieceCategory.Structural);

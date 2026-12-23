@@ -32,11 +32,17 @@
                 <ui:Button name="btn-puzzles" text="PUZZLES" class="mc-btn-amber hud-mini-btn hud-editor-only" />
                 <ui:Button name="btn-clear" text="CLEAR" class="mc-btn-crimson hud-mini-btn hud-editor-only" />
                 <ui:Button name="btn-reset" text="RESET" class="mc-btn-crimson hud-mini-btn" />
+                <ui:Button name="btn-sfx" text="SFX: ON" class="mc-btn-amber hud-mini-btn" />
                 <ui:Button name="btn-menu" text="MENU" class="mc-btn-amber hud-mini-btn" />
             </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:Label name="lbl-tracking-banner" text="" picking-mode="Ignore" class="hud-tracking-banner" />
+        <ui:VisualElement name="tutorial-banner" class="tutorial-banner">
+            <ui:Label name="lbl-tutorial-step" text="TUTORIAL 1/5" class="tutorial-step-pill" />
+            <ui:Label name="lbl-tutorial-text" text="Tap a piece card in the bottom palette." class="tutorial-text-lbl" />
+            <ui:Button name="btn-tutorial-skip" text="SKIP" class="mc-btn-crimson tutorial-skip-btn" />
+        </ui:VisualElement>
         <ui:Label name="lbl-toast" text="" picking-mode="Ignore" class="hud-toast" />
 
         <ui:VisualElement name="aim-reticle" picking-mode="Ignore" class="hud-aim-reticle" />

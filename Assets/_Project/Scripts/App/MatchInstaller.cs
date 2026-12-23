@@ -56,6 +56,13 @@ namespace MarbleCraft.App
         private GhostPreview _ghost;
         private PeekTrajectoryView _peekView;
         private ExtensionController _extensionController;
+        private readonly SnapshotFxTracker _snapshotFx = new SnapshotFxTracker();
+        private ISettingsService _settings;
+        private MatchAudioService _audio;
+        private HapticsService _haptics;
+        private MatchVfxPool _vfx;
+        private TutorialController _tutorial;
+        private PhotoFinishSlowMo _slowMo;
         private IMatchSession _matchLink;
         private bool _ownsSession;
         private CalibrationOverlayPresenter _calibPresenter;
@@ -116,7 +123,8 @@ namespace MarbleCraft.App
                 _trackingMonitor.NoPlaneCoachingTriggered += HandleNoPlaneCoaching;
             }
 
-            ISettingsService settings = new SettingsService();
+            _settings = new SettingsService();
+            ISettingsService settings = _settings;
             float initialScale = Mathf.Clamp(settings.RenderScale, 0.035f, 0.065f);
             _mapper = new ArenaMapper(_arenaRoot, initialScale);
             _wireBoxVisualizer?.ApplyRenderScale(initialScale);
@@ -125,6 +133,10 @@ namespace MarbleCraft.App
             _piecePool.Initialize(_registry, prewarmPerPiece: 4);
             _marblePool = new MarbleViewPool(_mapper, _arenaRoot);
             _ghost = new GhostPreview(_mapper, _arenaRoot);
+            _audio = new MatchAudioService(_arenaRoot, startMuted: _settings.AudioMuted);
+            _haptics = new HapticsService(_settings.HapticsEnabled);
+            _vfx = new MatchVfxPool(_mapper, _arenaRoot);
+            _slowMo = new PhotoFinishSlowMo();
 
             var peekGo = new GameObject("PeekTrajectoryView");
             peekGo.transform.SetParent(_arenaRoot, false);
@@ -183,6 +195,10 @@ namespace MarbleCraft.App
                 _hud.ExportQrRequested += HandleOpenCodeModal;
                 _hud.OcclusionToggled += HandleOcclusionToggle;
                 _hud.ReanchorRequested += HandleReanchorRequested;
+                _hud.AudioToggleRequested += HandleAudioToggle;
+                _hud.SetAudioMuted(_settings.AudioMuted);
+                _tutorial = new TutorialController(_matchHudDocument.rootVisualElement, _ownsSession ? _settings : null, forceStart: false);
+                if (!_ownsSession) _tutorial.Skip();
 
                 _codeModal = new TrackCodeModalController(
                     _matchHudDocument.rootVisualElement,
@@ -273,9 +289,19 @@ namespace MarbleCraft.App
                 _hud.ExportQrRequested -= HandleOpenCodeModal;
                 _hud.OcclusionToggled -= HandleOcclusionToggle;
                 _hud.ReanchorRequested -= HandleReanchorRequested;
+                _hud.AudioToggleRequested -= HandleAudioToggle;
                 _hud.Dispose();
                 _hud = null;
             }
+
+            _tutorial?.Dispose();
+            _tutorial = null;
+            _slowMo?.Dispose();
+            _slowMo = null;
+            _vfx?.Dispose();
+            _vfx = null;
+            _audio?.Dispose();
+            _audio = null;
 
             if (_codeModal != null)
             {
@@ -311,7 +337,11 @@ namespace MarbleCraft.App
             }
 
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            _slowMo?.Tick(Time.unscaledDeltaTime);
             _matchLink.Tick(dt);
+            _piecePool?.TickAnimations(dt);
+            _vfx?.Tick(dt);
+            _audio?.Tick(Time.unscaledDeltaTime, _matchLink.StateRunner.Phase, _snapshotFx.FastestMarbleSpeed);
 
             if (_dirtyVisualSync)
             {
@@ -510,23 +540,47 @@ namespace MarbleCraft.App
             switch (evt.Kind)
             {
                 case MatchEventKind.PiecePlaced:
+                    _dirtyVisualSync = true;
+                    _audio?.PlayPlaced();
+                    _haptics?.MediumPulse();
+                    _tutorial?.NotifyPiecePlaced();
+                    if (_extensionController != null && _extensionController.HasAnchor)
+                    {
+                        _vfx?.SpawnPlacePulse(_extensionController.AnchorRecord.Origin);
+                    }
+                    break;
                 case MatchEventKind.PieceRemoved:
+                    _dirtyVisualSync = true;
+                    _audio?.PlayRemoved();
+                    _haptics?.LightPulse();
+                    break;
                 case MatchEventKind.PieceRotated:
                 case MatchEventKind.BoardSynchronized:
                     _dirtyVisualSync = true;
                     break;
                 case MatchEventKind.CommandRejected:
                     _hud?.ShowRejectionToast(evt.Reason);
+                    _audio?.PlayRejected();
+                    _haptics?.DoubleBuzz();
+                    break;
+                case MatchEventKind.MarbleFinished:
+                    _audio?.PlayFinish();
+                    _haptics?.FinishPattern();
+                    _vfx?.SpawnFinishConfetti(new Vector3(14.8f, 0.8f, 4.5f));
+                    _slowMo?.Trigger();
                     break;
                 case MatchEventKind.PhaseChanged:
                     if (evt.Phase == MatchPhase.BuildPhase || evt.Phase == MatchPhase.UpgradeBuildPhase)
                     {
+                        _slowMo?.ResetNow();
+                        _snapshotFx.Reset();
                         _marblePool?.HideAll();
                         _dirtyVisualSync = true;
                         RefreshTrackingBanner();
                     }
                     else if (evt.Phase == MatchPhase.RacePhase)
                     {
+                        _tutorial?.NotifyRaceStarted();
                         RefreshTrackingBanner();
                     }
                     else if (evt.Phase == MatchPhase.Paused && (_trackingMonitor == null || !_trackingMonitor.IsPausedForTrackingLoss))
@@ -535,6 +589,10 @@ namespace MarbleCraft.App
                     }
                     break;
                 case MatchEventKind.MatchCompleted:
+                    _audio?.PlayFinish();
+                    _haptics?.FinishPattern();
+                    _vfx?.SpawnFinishConfetti(new Vector3(14.8f, 1.0f, 4.5f));
+                    _slowMo?.Trigger();
                     _hud?.ShowResult(evt.WinnerSlot, evt.IsPhotoFinishDraw, evt.ElapsedTimeSec);
                     break;
             }
@@ -556,6 +614,7 @@ namespace MarbleCraft.App
 
         private void HandleRaceSnapshots(RaceSnapshotFrame frame)
         {
+            _snapshotFx.ProcessFrame(frame, _matchLink != null ? _matchLink.LocalOwnerSlot : (byte)1, _vfx, _audio, _haptics);
             for (int i = 0; i < 4; i++)
             {
                 if (i < frame.ActiveCount)
@@ -574,6 +633,9 @@ namespace MarbleCraft.App
 
         private void HandlePieceSelected(ushort paletteIndex)
         {
+            _audio?.PlayHoverSnap(_activeLayerY);
+            _haptics?.Tick();
+            _tutorial?.NotifyPieceSelected();
             _hud?.SetPortalChannel(_portalChannel, IsPortalSelected(paletteIndex));
             bool buildPhase = _isLocked && _matchLink != null && (_matchLink.StateRunner.Phase == MatchPhase.BuildPhase || _matchLink.StateRunner.Phase == MatchPhase.UpgradeBuildPhase);
             _extensionController?.Refresh(_matchLink, _hud, buildPhase && !_eraseMode && (_codeModal == null || !_codeModal.IsOpen), paletteIndex);
@@ -583,12 +645,18 @@ namespace MarbleCraft.App
         {
             _activeLayerY = Mathf.Clamp(_activeLayerY + delta, 0, SimConstants.GridY - 1);
             _hud?.SetLayer(_activeLayerY);
+            _audio?.PlayHoverSnap(_activeLayerY);
+            _haptics?.Tick();
+            _tutorial?.NotifyRotatedOrLayered();
         }
 
         private void HandleRotate()
         {
             _activeRotStepsY = (byte)((_activeRotStepsY + 1) & 3);
             _hud?.SetRotation(_activeRotStepsY);
+            _audio?.PlayHoverSnap(_activeLayerY);
+            _haptics?.Tick();
+            _tutorial?.NotifyRotatedOrLayered();
         }
 
         private void HandleSnapToggle()
@@ -615,7 +683,11 @@ namespace MarbleCraft.App
             _extensionController?.TryExtendPrimary(_matchLink, _hud, allowVisible: true);
         }
 
-        private void HandleReady() => _matchLink?.SendReadyToggle(_matchLink.LocalOwnerSlot, true);
+        private void HandleReady()
+        {
+            _tutorial?.NotifyRaceStarted();
+            _matchLink?.SendReadyToggle(_matchLink.LocalOwnerSlot, true);
+        }
         private void HandleUndo() => _matchLink?.SendUndo();
         private void HandleRedo() => _matchLink?.SendRedo();
         private void HandleClearBoard()
@@ -626,6 +698,8 @@ namespace MarbleCraft.App
 
         private void HandleResetMatch()
         {
+            _slowMo?.ResetNow();
+            _snapshotFx.Reset();
             _marblePool?.HideAll();
             bool wasUnlimited = _matchLink == null || _matchLink.UnlimitedBudget;
             GameMode modeToStart = _ownsSession || _matchLink == null ? GameMode.SoloPuzzle : _matchLink.StateRunner.Mode;
@@ -647,8 +721,25 @@ namespace MarbleCraft.App
         {
             _peekEnabled = !_peekEnabled;
             _hud?.SetPeekActive(_peekEnabled);
-            if (_peekEnabled) RefreshPeekSamples();
-            else _peekView?.Hide();
+            if (_peekEnabled)
+            {
+                _tutorial?.NotifyPeeked();
+                RefreshPeekSamples();
+            }
+            else
+            {
+                _peekView?.Hide();
+            }
+        }
+
+        private void HandleAudioToggle()
+        {
+            if (_audio == null || _settings == null) return;
+            bool nextMuted = !_audio.IsMuted;
+            _audio.SetMuted(nextMuted);
+            _settings.AudioMuted = nextMuted;
+            _settings.Save();
+            _hud?.SetAudioMuted(nextMuted);
         }
 
         private void RefreshPeekSamples()

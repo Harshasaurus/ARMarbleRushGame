@@ -39,14 +39,25 @@ namespace MarbleCraft.Presentation
             Shader fallbackShader = boxRenderer != null && boxRenderer.sharedMaterial != null
                 ? boxRenderer.sharedMaterial.shader
                 : null;
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit")
+            Shader shader = Shader.Find("MarbleCraft/URP/TrackPieceLit")
+                ?? Shader.Find("Universal Render Pipeline/Unlit")
                 ?? Shader.Find("Universal Render Pipeline/Lit")
                 ?? Shader.Find("Sprites/Default")
                 ?? fallbackShader;
 
             _material = shader != null ? new Material(shader) : new Material(boxRenderer.sharedMaterial);
-            _material.color = MintValidColor;
-            if (_material.HasProperty("_Surface"))
+            ApplyGhostMaterialColor(MintValidColor);
+            if (_material.HasProperty("_GhostMode"))
+            {
+                _material.SetFloat("_GhostMode", 1f);
+                _material.SetFloat("_GhostPulseSpeed", 4.6f);
+                _material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                _material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                _material.SetFloat("_ZWrite", 0f);
+                _material.SetShaderPassEnabled("ShadowCaster", false);
+                _material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            }
+            else if (_material.HasProperty("_Surface"))
             {
                 _material.SetFloat("_Surface", 1f);
                 _material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
@@ -58,6 +69,8 @@ namespace MarbleCraft.Presentation
             if (boxRenderer != null)
             {
                 boxRenderer.sharedMaterial = _material;
+                boxRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                boxRenderer.receiveShadows = false;
             }
 
             // Directional exit arrow indicator pointing along local +X so 0/90/180/270 rotations read clearly.
@@ -164,14 +177,30 @@ namespace MarbleCraft.Presentation
             if (state != _lastState)
             {
                 _lastState = state;
-                _material.color = state switch
+                Color target = state switch
                 {
                     GhostState.MintValidConnected => MintValidColor,
                     GhostState.CyanValidStandalone => CyanStandaloneColor,
                     GhostState.AmberLowSpeedWarning => AmberWarningColor,
                     _ => InvalidColor
                 };
+                ApplyGhostMaterialColor(target);
             }
+        }
+
+        private void ApplyGhostMaterialColor(Color color)
+        {
+            if (_material == null)
+            {
+                return;
+            }
+
+            if (_material.HasProperty("_GhostColor"))
+            {
+                _material.SetColor("_GhostColor", color);
+            }
+
+            _material.color = color;
         }
 
         /// <summary>Backwards-compatible binary overload mapping valid -> MintValidConnected, false -> RedInvalid.</summary>

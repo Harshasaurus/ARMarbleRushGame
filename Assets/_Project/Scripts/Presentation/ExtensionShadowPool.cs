@@ -244,14 +244,25 @@ namespace MarbleCraft.Presentation
             Shader fallback = r != null && r.sharedMaterial != null ? r.sharedMaterial.shader : null;
             Object.DestroyImmediate(tmp);
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit")
+            Shader shader = Shader.Find("MarbleCraft/URP/TrackPieceLit")
+                ?? Shader.Find("Universal Render Pipeline/Unlit")
                 ?? Shader.Find("Universal Render Pipeline/Lit")
                 ?? Shader.Find("Sprites/Default")
                 ?? fallback;
 
             Material mat = shader != null ? new Material(shader) : new Material(fallback);
-            mat.color = color;
-            if (mat.HasProperty("_Surface"))
+            if (mat.HasProperty("_GhostMode"))
+            {
+                mat.SetFloat("_GhostMode", 1f);
+                mat.SetColor("_GhostColor", color);
+                mat.SetFloat("_GhostPulseSpeed", 3.6f);
+                mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                mat.SetFloat("_ZWrite", 0f);
+                mat.SetShaderPassEnabled("ShadowCaster", false);
+                mat.renderQueue = (int)RenderQueue.Transparent;
+            }
+            else if (mat.HasProperty("_Surface"))
             {
                 mat.SetFloat("_Surface", 1f);
                 mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
@@ -260,6 +271,7 @@ namespace MarbleCraft.Presentation
                 mat.renderQueue = (int)RenderQueue.Transparent;
             }
 
+            mat.color = color;
             return mat;
         }
     }

@@ -17,6 +17,7 @@ namespace MarbleCraft.App
         [SerializeField] private string _lobbySceneName = "Lobby";
 
         private MainMenuPresenter _presenter;
+        private ISettingsService _settings;
         private bool _loading;
 
         private void OnEnable()
@@ -27,12 +28,14 @@ namespace MarbleCraft.App
                 return;
             }
 
-            ISettingsService settings = new SettingsService();
-            _presenter = new MainMenuPresenter(_uiDocument.rootVisualElement, settings);
+            _settings = new SettingsService();
+            _presenter = new MainMenuPresenter(_uiDocument.rootVisualElement, _settings);
             _presenter.PlayFlatRequested += HandlePlayFlatRequested;
             _presenter.PlayARRequested += HandlePlayARRequested;
             _presenter.TrackEditorRequested += HandleTrackEditorRequested;
             _presenter.LobbyRequested += HandleLobbyRequested;
+            _presenter.GuideRequested += HandleGuideRequested;
+            _presenter.SettingsCycleRequested += HandleSettingsCycleRequested;
         }
 
         private void OnDisable()
@@ -43,6 +46,8 @@ namespace MarbleCraft.App
                 _presenter.PlayARRequested -= HandlePlayARRequested;
                 _presenter.TrackEditorRequested -= HandleTrackEditorRequested;
                 _presenter.LobbyRequested -= HandleLobbyRequested;
+                _presenter.GuideRequested -= HandleGuideRequested;
+                _presenter.SettingsCycleRequested -= HandleSettingsCycleRequested;
                 _presenter.Dispose();
                 _presenter = null;
             }
@@ -91,6 +96,31 @@ namespace MarbleCraft.App
             _loading = true;
             MultiplayerSessionContext.ClearAndDispose();
             await LoadSceneAsync(_lobbySceneName);
+        }
+
+        private async void HandleGuideRequested()
+        {
+            if (_loading)
+            {
+                return;
+            }
+
+            _loading = true;
+            TutorialController.RequestReplayOnNextMatch();
+            await LoadSceneAsync(_flatMatchSceneName);
+        }
+
+        private void HandleSettingsCycleRequested()
+        {
+            if (_settings == null) return;
+            _settings.Quality = _settings.Quality switch
+            {
+                QualityTier.High => QualityTier.Medium,
+                QualityTier.Medium => QualityTier.Low,
+                _ => QualityTier.High
+            };
+            _settings.Save();
+            _presenter?.UpdateQualityLabel(_settings.Quality);
         }
 
         private static async Awaitable LoadSceneAsync(string sceneName)

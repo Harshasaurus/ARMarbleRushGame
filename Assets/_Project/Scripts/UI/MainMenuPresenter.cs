@@ -17,6 +17,8 @@ namespace MarbleCraft.UI
         private readonly Button _dockPiecesButton;
         private readonly Button _cupButton;
         private readonly Button _codesButton;
+        private readonly Button _guideButton;
+        private readonly Button _settingsButton;
         private readonly Label _scaleLabel;
 
         /// <summary>Raised when the player requests launching Virtual Desk (Match_Flat) mode.</summary>
@@ -31,6 +33,12 @@ namespace MarbleCraft.UI
         /// <summary>Raised when the player requests opening the M5 Multiplayer Lobby.</summary>
         public event Action LobbyRequested;
 
+        /// <summary>Raised when the player taps GUIDE to replay the 5-step interactive tutorial.</summary>
+        public event Action GuideRequested;
+
+        /// <summary>Raised when the player taps CFG to cycle quality tier (High / Medium / Low).</summary>
+        public event Action SettingsCycleRequested;
+
         /// <summary>Binds UI Toolkit elements and populates initial settings labels.</summary>
         public MainMenuPresenter(VisualElement root, ISettingsService settings)
         {
@@ -44,6 +52,8 @@ namespace MarbleCraft.UI
             _dockPiecesButton = _root.Q<Button>("dock-pieces");
             _cupButton = _root.Q<Button>("btn-cup");
             _codesButton = _root.Q<Button>("btn-codes");
+            _guideButton = _root.Q<Button>("btn-guide");
+            _settingsButton = _root.Q<Button>("btn-settings");
             _scaleLabel = _root.Q<Label>("lbl-scale");
 
             if (_scaleLabel != null && settings != null)
@@ -81,6 +91,21 @@ namespace MarbleCraft.UI
             if (_dockPiecesButton != null) _dockPiecesButton.clicked += OnTrackEditorClicked;
             if (_cupButton != null) _cupButton.clicked += OnTrackEditorClicked;
             if (_codesButton != null) _codesButton.clicked += OnTrackEditorClicked;
+            if (_guideButton != null) _guideButton.clicked += OnGuideClicked;
+            if (_settingsButton != null) _settingsButton.clicked += OnSettingsClicked;
+            UpdateQualityLabel(settings != null ? settings.Quality : QualityTier.High);
+        }
+
+        /// <summary>Updates the top-right CFG button text to reflect the active quality tier.</summary>
+        public void UpdateQualityLabel(QualityTier tier)
+        {
+            if (_settingsButton == null) return;
+            _settingsButton.text = tier switch
+            {
+                QualityTier.Low => "LOW",
+                QualityTier.Medium => "MED",
+                _ => "HIGH"
+            };
         }
 
         /// <inheritdoc />
@@ -108,6 +133,8 @@ namespace MarbleCraft.UI
             if (_dockPiecesButton != null) _dockPiecesButton.clicked -= OnTrackEditorClicked;
             if (_cupButton != null) _cupButton.clicked -= OnTrackEditorClicked;
             if (_codesButton != null) _codesButton.clicked -= OnTrackEditorClicked;
+            if (_guideButton != null) _guideButton.clicked -= OnGuideClicked;
+            if (_settingsButton != null) _settingsButton.clicked -= OnSettingsClicked;
         }
 
         private void OnPlayFlatClicked() => PlayFlatRequested?.Invoke();
@@ -117,5 +144,9 @@ namespace MarbleCraft.UI
         private void OnTrackEditorClicked() => TrackEditorRequested?.Invoke();
 
         private void OnLobbyClicked() => LobbyRequested?.Invoke();
+
+        private void OnGuideClicked() => GuideRequested?.Invoke();
+
+        private void OnSettingsClicked() => SettingsCycleRequested?.Invoke();
     }
 }

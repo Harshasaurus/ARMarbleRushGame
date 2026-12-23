@@ -12,6 +12,7 @@ namespace MarbleCraft.App
         private const string KeyHaptics = "mc_haptics_enabled";
         private const string KeyAudioMuted = "mc_audio_muted";
         private const string KeyVirtualDesk = "mc_prefer_virtual_desk";
+        private const string KeyTutorialCompleted = "mc_tutorial_completed";
 
         /// <inheritdoc />
         public float RenderScale { get; set; }
@@ -28,6 +29,9 @@ namespace MarbleCraft.App
         /// <inheritdoc />
         public bool PreferVirtualDesk { get; set; }
 
+        /// <inheritdoc />
+        public bool TutorialCompleted { get; set; }
+
         /// <summary>Loads persisted settings or initializes canonical defaults.</summary>
         public SettingsService()
         {
@@ -39,6 +43,7 @@ namespace MarbleCraft.App
             HapticsEnabled = PlayerPrefs.GetInt(KeyHaptics, 1) == 1;
             AudioMuted = PlayerPrefs.GetInt(KeyAudioMuted, 0) == 1;
             PreferVirtualDesk = PlayerPrefs.GetInt(KeyVirtualDesk, 0) == 1;
+            TutorialCompleted = PlayerPrefs.GetInt(KeyTutorialCompleted, 0) == 1;
         }
 
         /// <inheritdoc />
@@ -49,6 +54,7 @@ namespace MarbleCraft.App
             PlayerPrefs.SetInt(KeyHaptics, HapticsEnabled ? 1 : 0);
             PlayerPrefs.SetInt(KeyAudioMuted, AudioMuted ? 1 : 0);
             PlayerPrefs.SetInt(KeyVirtualDesk, PreferVirtualDesk ? 1 : 0);
+            PlayerPrefs.SetInt(KeyTutorialCompleted, TutorialCompleted ? 1 : 0);
             PlayerPrefs.Save();
         }
     }

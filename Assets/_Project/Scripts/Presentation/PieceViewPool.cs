@@ -15,6 +15,14 @@ namespace MarbleCraft.Presentation
         private VisualHitPart[][] _hitBoxesByPalette;
         private readonly Dictionary<int, ActivePieceView> _active = new Dictionary<int, ActivePieceView>(SimConstants.MaxBoardPieces);
         private readonly List<int> _keyScratch = new List<int>(SimConstants.MaxBoardPieces);
+        private readonly Dictionary<int, float> _popTimers = new Dictionary<int, float>(32);
+        private readonly MaterialPropertyBlock _mpb = new MaterialPropertyBlock();
+        private readonly int _teamColorId = Shader.PropertyToID("_TeamColor");
+        private readonly int _teamStrengthId = Shader.PropertyToID("_TeamTintStrength");
+        private readonly Color _p1Color = new Color(0.18f, 0.49f, 1.00f, 1f);
+        private readonly Color _p2Color = new Color(0.91f, 0.27f, 0.24f, 1f);
+        private Material _badgeMatP1;
+        private Material _badgeMatP2;
 
         private readonly struct ActivePieceView
         {
@@ -51,6 +59,12 @@ namespace MarbleCraft.Presentation
 
             _pools = new Stack<GameObject>[registry.Pieces.Length];
             _hitBoxesByPalette = new VisualHitPart[registry.Pieces.Length][];
+            Shader badgeShader = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            if (badgeShader != null)
+            {
+                _badgeMatP1 = new Material(badgeShader) { color = _p1Color };
+                _badgeMatP2 = new Material(badgeShader) { color = _p2Color };
+            }
             for (int i = 0; i < registry.Pieces.Length; i++)
             {
                 _pools[i] = new Stack<GameObject>(prewarmPerPiece);
@@ -114,8 +128,49 @@ namespace MarbleCraft.Presentation
             }
 
             PositionView(go, record);
+            ApplyTeamTrim(go, record.OwnerSlot);
             go.SetActive(true);
             _active[recordKey] = new ActivePieceView(record.PaletteIndex, go, record);
+            _popTimers[recordKey] = 0.16f;
+        }
+
+        /// <summary>Triggers a subtle scale-pop bounce on newly placed pieces without GC allocation.</summary>
+        public void TickAnimations(float deltaTime)
+        {
+            if (_popTimers.Count == 0)
+            {
+                return;
+            }
+
+            _keyScratch.Clear();
+            foreach (KeyValuePair<int, float> kvp in _popTimers)
+            {
+                _keyScratch.Add(kvp.Key);
+            }
+
+            for (int i = 0; i < _keyScratch.Count; i++)
+            {
+                int key = _keyScratch[i];
+                float remaining = _popTimers[key] - deltaTime;
+                if (!_active.TryGetValue(key, out ActivePieceView view) || view.Instance == null)
+                {
+                    _popTimers.Remove(key);
+                    continue;
+                }
+
+                if (remaining <= 0f)
+                {
+                    view.Instance.transform.localScale = Vector3.one;
+                    _popTimers.Remove(key);
+                }
+                else
+                {
+                    _popTimers[key] = remaining;
+                    float t = 1f - (remaining / 0.16f);
+                    float overshoot = 1f + Mathf.Sin(t * Mathf.PI) * 0.12f;
+                    view.Instance.transform.localScale = Vector3.one * overshoot;
+                }
+            }
         }
 
         /// <summary>Zero-allocation raycast against active placed piece visuals, returning hit cell and top-of-stack Y.</summary>
@@ -234,6 +289,7 @@ namespace MarbleCraft.Presentation
             }
 
             _active.Clear();
+            _popTimers.Clear();
         }
 
         private GameObject Rent(ushort paletteIndex)
@@ -282,6 +338,60 @@ namespace MarbleCraft.Presentation
             go.transform.localPosition = _mapper.SimToArenaLocal(simOrigin);
             go.transform.localRotation = Quaternion.Euler(0f, rec.RotStepsY * 90f, 0f);
             go.transform.localScale = Vector3.one;
+        }
+
+        private void ApplyTeamTrim(GameObject go, byte ownerSlot)
+        {
+            Color teamColor = ownerSlot == 2 ? _p2Color : _p1Color;
+            float strength = ownerSlot == 0 ? 0f : 0.34f;
+
+            Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                if (r == null || r.gameObject.name == "MC_TeamTrimBadge")
+                {
+                    continue;
+                }
+
+                _mpb.Clear();
+                _mpb.SetColor(_teamColorId, teamColor);
+                _mpb.SetFloat(_teamStrengthId, strength);
+                r.SetPropertyBlock(_mpb);
+            }
+
+            Transform existing = go.transform.Find("MC_TeamTrimBadge");
+            if (ownerSlot == 0)
+            {
+                if (existing != null) existing.gameObject.SetActive(false);
+                return;
+            }
+
+            GameObject badge;
+            MeshFilter mf;
+            MeshRenderer mr;
+            if (existing == null)
+            {
+                badge = new GameObject("MC_TeamTrimBadge");
+                badge.transform.SetParent(go.transform, false);
+                badge.transform.localPosition = new Vector3(-0.32f, 0.24f, 0.42f);
+                mf = badge.AddComponent<MeshFilter>();
+                mr = badge.AddComponent<MeshRenderer>();
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+            else
+            {
+                badge = existing.gameObject;
+                mf = badge.GetComponent<MeshFilter>();
+                mr = badge.GetComponent<MeshRenderer>();
+            }
+
+            mf.sharedMesh = ownerSlot == 2 ? AccessibilityTrimMesh.GetDiamondMesh() : AccessibilityTrimMesh.GetHexPlateMesh();
+            Material mat = ownerSlot == 2 ? _badgeMatP2 : _badgeMatP1;
+            if (mat != null) mr.sharedMaterial = mat;
+            badge.transform.localScale = Vector3.one * 0.65f;
+            badge.SetActive(true);
         }
     }
 }

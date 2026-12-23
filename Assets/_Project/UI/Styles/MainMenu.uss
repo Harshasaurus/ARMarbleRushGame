@@ -84,6 +84,7 @@
   align-items: center;
   justify-content: flex-end;
   width: 220px;
+  flex-shrink: 1;
   height: 210px;
 }
 
@@ -133,6 +134,8 @@
 
 .action-panel {
   width: 356px;
+  max-width: 96%;
+  flex-shrink: 1;
   padding: 16px;
 }
 

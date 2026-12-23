@@ -191,6 +191,7 @@
 
 .result-card {
   width: 520px;
+  max-width: 94%;
   padding: 18px;
   align-items: center;
 }
@@ -317,5 +318,44 @@
   padding: 3px 10px;
   margin-right: 6px;
   margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.tutorial-banner {
+  align-self: center;
+  flex-direction: row;
+  align-items: center;
+  background-color: rgba(11, 29, 48, 0.94);
+  border-color: var(--cyan-beam);
+  border-width: 2px;
+  border-radius: 10px;
+  padding: 5px 10px;
+  margin-top: 5px;
+  max-width: 92%;
+}
+
+.tutorial-step-pill {
+  background-color: var(--bracket-orange);
+  color: #FFFFFF;
+  font-size: 11px;
+  -unity-font-style: bold;
+  padding: 3px 8px;
+  border-radius: 6px;
+  margin-right: 8px;
+}
+
+.tutorial-text-lbl {
+  color: #FFFFFF;
+  font-size: 12px;
+  -unity-font-style: bold;
+  margin-right: 10px;
+  flex-shrink: 1;
+  white-space: normal;
+}
+
+.tutorial-skip-btn {
+  min-height: 28px;
+  height: 28px;
+  padding: 2px 10px;
   font-size: 11px;
 }

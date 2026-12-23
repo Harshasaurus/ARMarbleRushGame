@@ -18,6 +18,9 @@ namespace MarbleCraft.Core
         /// <summary>Whether Virtual Desk (non-AR flat mode) is preferred.</summary>
         bool PreferVirtualDesk { get; set; }
 
+        /// <summary>Whether the 5-step interactive tutorial has been completed or skipped.</summary>
+        bool TutorialCompleted { get; set; }
+
         /// <summary>Persists settings to local device storage.</summary>
         void Save();
     }
